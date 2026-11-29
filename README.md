@@ -354,6 +354,27 @@ Limitations:
 - The model's statement that evidence is insufficient is not proof that no relevant document exists.
 - Model-knowledge answers can be incorrect, out of date, or contain unsupported claims. Do not use them where grounded answers are required.
 
+### Response feedback
+
+Users can rate an assistant answer as `Helpful` or `NotHelpful`. Feedback is stored in the `MessageFeedback` table (one row per assistant message, replaced when the rating changes) and removed when the conversation is deleted. Existing databases require the `AddMessageFeedback` EF Core migration (`dotnet ef database update`).
+
+```text
+PUT /api/conversations/{conversationId}/messages/{messageId}/feedback
+GET /api/conversations/{conversationId}/messages/{messageId}/feedback
+```
+
+1. Call `POST /api/rag/query` and note the returned `conversationId`.
+2. Call `GET /api/conversations/{conversationId}/messages` and take the `id` of the assistant message.
+3. Submit the rating:
+
+```json
+{ "rating": "Helpful" }
+```
+
+The response contains `conversationId`, `messageId`, `rating`, `createdAtUtc` and `updatedAtUtc`. A second `PUT` replaces the rating. `GET` returns the stored rating.
+
+Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. `POST /api/rag/query` does not yet return the assistant message ID, and there is no endpoint to remove feedback.
+
 ## Roadmap
 
 ### Completed

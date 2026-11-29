@@ -34,6 +34,8 @@ public sealed class ApplicationDbContext : DbContext
 
     public DbSet<ConversationCitation> ConversationCitations => Set<ConversationCitation>();
 
+    public DbSet<MessageFeedback> MessageFeedback => Set<MessageFeedback>();
+
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -292,6 +294,26 @@ public sealed class ApplicationDbContext : DbContext
             entity.HasOne(citation => citation.ConversationMessage)
                 .WithMany(message => message.Citations)
                 .HasForeignKey(citation => citation.ConversationMessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MessageFeedback>(entity =>
+        {
+            entity.ToTable("MessageFeedback", table => table.HasCheckConstraint(
+                "CK_MessageFeedback_Rating",
+                "\"Rating\" IN ('Helpful', 'NotHelpful')"));
+            entity.HasKey(feedback => feedback.Id);
+            entity.Property(feedback => feedback.Rating)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+            entity.Property(feedback => feedback.CreatedAtUtc)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(feedback => feedback.UpdatedAtUtc)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasOne(feedback => feedback.ConversationMessage)
+                .WithOne()
+                .HasForeignKey<MessageFeedback>(feedback => feedback.ConversationMessageId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

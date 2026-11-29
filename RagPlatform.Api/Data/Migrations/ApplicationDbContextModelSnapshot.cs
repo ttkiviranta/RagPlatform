@@ -442,6 +442,41 @@ namespace RagPlatform.Api.Data.Migrations
                     b.ToTable("DocumentTags");
                 });
 
+            modelBuilder.Entity("RagPlatform.Api.Models.MessageFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ConversationMessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationMessageId")
+                        .IsUnique();
+
+                    b.ToTable("MessageFeedback", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MessageFeedback_Rating", "\"Rating\" IN ('Helpful', 'NotHelpful')");
+                        });
+                });
+
             modelBuilder.Entity("RagPlatform.Api.Models.Role", b =>
                 {
                     b.Property<string>("Name")
@@ -656,6 +691,17 @@ namespace RagPlatform.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("RagPlatform.Api.Models.MessageFeedback", b =>
+                {
+                    b.HasOne("RagPlatform.Api.Models.ConversationMessage", "ConversationMessage")
+                        .WithOne()
+                        .HasForeignKey("RagPlatform.Api.Models.MessageFeedback", "ConversationMessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ConversationMessage");
                 });
 
             modelBuilder.Entity("RagPlatform.Api.Models.UserRole", b =>

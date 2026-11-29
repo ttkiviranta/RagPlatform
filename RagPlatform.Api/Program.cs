@@ -278,6 +278,7 @@ builder.Services.AddScoped<IAuditEventWriter, AuditEventWriter>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IConversationService, ConversationService>();
 builder.Services.AddScoped<IConversationMessageService, ConversationMessageService>();
+builder.Services.AddScoped<IMessageFeedbackService, MessageFeedbackService>();
 builder.Services.AddScoped<IPlainTextProcessor, PlainTextProcessor>();
 builder.Services.AddScoped<IMarkdownProcessor, MarkdownProcessor>();
 builder.Services.AddScoped<IPdfTextExtractor, PdfPigTextExtractor>();

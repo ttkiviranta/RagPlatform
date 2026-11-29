@@ -19,6 +19,7 @@ public static class AuditEventTypes
     public const string ConversationCreated = "ConversationCreated";
     public const string ConversationDeleted = "ConversationDeleted";
     public const string ConversationAccessDenied = "ConversationAccessDenied";
+    public const string MessageFeedbackSubmitted = "MessageFeedbackSubmitted";
     public const string VectorSearchExecuted = "VectorSearchExecuted";
     public const string RagQueryExecuted = "RagQueryExecuted";
     public const string FoundryModelInvocation = "FoundryModelInvocation";
