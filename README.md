@@ -166,6 +166,47 @@ Suggested workflow:
 
 Using one shared database keeps data and schema constant between the two environments, but it also means migrations and test data affect both. Use a disposable database for destructive or test-data-sensitive work. This approach isolates host-specific behavior; it does not replace the automated unit and PostgreSQL integration tests or the live Azure validation described in the [validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
+### Troubleshooting
+
+#### Hyper-V validation environment
+
+A clean Windows 11 Hyper-V VM was used to compare behavior outside the development workstation. The workflow was:
+
+```text
+Host
+-> Git push
+
+Hyper-V VM
+-> Git pull
+-> Build
+-> Run
+-> Swagger validation
+```
+
+The VM comparison helped distinguish application defects from PostgreSQL/database issues, Azure Foundry authentication issues, and workstation-specific execution or security issues. A failure reproduced in the clean VM points toward the application or its service configuration; a failure limited to the host points toward the workstation environment. See [Development environment isolation](#development-environment-isolation) for the VM setup and comparison approach.
+
+#### Azure Foundry authentication
+
+During development, Foundry calls reported that `DefaultAzureCredential` failed, including `AzureCliCredential` authentication failures and a message that Azure CLI was not installed. The resolution was to install Azure CLI, authenticate, verify the selected account, and restart the API so its credential chain could use the CLI session:
+
+```powershell
+az login
+az account show
+```
+
+#### EF Core migrations and PostgreSQL password
+
+During development, `dotnet ef database update` failed with `No password has been provided but the backend requires one`, even though the runtime User Secrets contained a valid PostgreSQL connection string. Runtime configuration loaded User Secrets, but EF design-time creation goes through `ApplicationDbContextDesignTimeFactory` and `PostgreSqlConnectionStringResolver`. When the design-time configuration does not provide `ConnectionStrings:DefaultConnection`, the resolver uses its environment-variable fallback, which requires `RAGPOSTGRES_PASSWORD` for password authentication.
+
+For the local PostgreSQL setup, the validated workaround was:
+
+```powershell
+$env:RAGPOSTGRES_PASSWORD="postgres"
+dotnet ef database update --project RagPlatform.Api
+```
+
+The resolver's fallback also accepts `RAGPOSTGRES_HOST`, `RAGPOSTGRES_PORT`, `RAGPOSTGRES_DB`, and `RAGPOSTGRES_USER`; when unset, these default to `localhost`, `5432`, `ragplatform`, and `postgres`. Do not commit credentials or put them in shared shell history.
+
 ## Testing and CI
 
 ### Unit Tests
