@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using RagPlatform.Web.Api.Contracts;
+using RagPlatform.Web.Authentication;
+
+namespace RagPlatform.Web.Api;
+
+public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider tokenProvider)
+{
+    public async Task<RagQueryResponse> QueryAsync(RagQueryRequest request, CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync<RagQueryResponse>(HttpMethod.Post, "api/rag/query", request, cancellationToken);
+        if (response.ConversationId == Guid.Empty || response.MessageId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(response.Answer) || response.Citations is null)
+        {
+            throw new RagApiException("The API returned an invalid answer response.");
+        }
+
+        return response;
+    }
+
+    public async Task<FeedbackResponse> SetFeedbackAsync(Guid conversationId, Guid messageId, FeedbackRating rating, CancellationToken cancellationToken = default)
+    {
+        if (conversationId == Guid.Empty || messageId == Guid.Empty || !Enum.IsDefined(rating))
+        {
+            throw new ArgumentException("A conversation ID, message ID, and valid rating are required.");
+        }
+
+        var response = await SendAsync<FeedbackResponse>(HttpMethod.Put,
+            $"api/conversations/{conversationId}/messages/{messageId}/feedback",
+            new SetFeedbackRequest(rating.ToString()), cancellationToken);
+        if (response.ConversationId != conversationId || response.MessageId != messageId || response.Rating != rating.ToString())
+        {
+            throw new RagApiException("The API returned an invalid feedback response.");
+        }
+
+        return response;
+    }
+
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, object payload, CancellationToken cancellationToken)
+    {
+        var token = await tokenProvider.GetAccessTokenAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new RagApiException("An API access token is required. Add one before submitting a request.");
+        }
+
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Content = JsonContent.Create(payload);
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new RagApiException(response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized => "The API rejected the access token. Obtain a valid token and try again.",
+                    HttpStatusCode.Forbidden => "The current user is not allowed to perform this action.",
+                    HttpStatusCode.NotFound => "The requested conversation or message was not found or is not accessible.",
+                    HttpStatusCode.BadRequest => "The API rejected the request. Check the question and try again.",
+                    HttpStatusCode.TooManyRequests => "The API is busy. Please try again later.",
+                    _ => $"The API request failed (HTTP {(int)response.StatusCode})."
+                });
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<T>(cancellationToken: cancellationToken);
+            return result ?? throw new RagApiException("The API returned an empty response.");
+        }
+        catch (HttpRequestException)
+        {
+            throw new RagApiException("Unable to reach the API. Check its address and availability.");
+        }
+        catch (JsonException)
+        {
+            throw new RagApiException("The API returned an invalid response.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new RagApiException("The API request timed out. Please try again.");
+        }
+    }
+}

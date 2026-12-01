@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RagPlatform.Api\RagPlatform.Api.csproj" />
+    <ProjectReference Include="..\RagPlatform.Web\RagPlatform.Web.csproj" />
   </ItemGroup>
 
 </Project>

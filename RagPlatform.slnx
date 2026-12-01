@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="RagPlatform.Api.Tests/RagPlatform.Api.Tests.csproj" />
   <Project Path="RagPlatform.Api/RagPlatform.Api.csproj" />
+  <Project Path="RagPlatform.Web/RagPlatform.Web.csproj" />
 </Solution>

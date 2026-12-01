@@ -1,0 +1,189 @@
+@page "/chat"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject RagApiClient Api
+@inject ManualApiAccessTokenProvider ManualToken
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Chat - RagPlatform</PageTitle>
+<h1>Chat</h1>
+<p>Ask a question about your accessible documents. Answers may contain citations or an explicitly attributed model-knowledge source.</p>
+
+@if (Environment.IsDevelopment())
+{
+    <section class="panel" aria-labelledby="access-heading">
+        <h2 id="access-heading">API access</h2>
+        <p>For local development, provide a short-lived access token for the API. It stays in this server-side session and is not saved. Do not use this form on an untrusted network.</p>
+        <label for="token">Entra API access token</label>
+        <input id="token" type="password" autocomplete="off" @bind="tokenInput" disabled="@busy" />
+        <div class="actions">
+            <button type="button" @onclick="SetToken" disabled="@busy">Use token</button>
+            <button type="button" class="secondary" @onclick="ClearToken" disabled="@busy">Clear token</button>
+            <span>@(ManualToken.HasToken ? "Token set for this session." : "No token set.")</span>
+        </div>
+    </section>
+}
+else
+{
+    <p class="notice">Sign-in is not implemented. Configure an access-token provider before using this frontend outside local development.</p>
+}
+
+<form class="panel" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+    <label for="question">Question</label>
+    <textarea id="question" @bind="question" maxlength="2000" rows="4" required disabled="@busy"></textarea>
+    <div class="actions">
+        <button type="submit" disabled="@busy">@(busy ? "Working..." : "Ask")</button>
+        <button type="button" class="secondary" @onclick="NewConversation" disabled="@busy">New conversation</button>
+    </div>
+</form>
+
+@if (error is not null)
+{
+    <p class="error" role="alert">@error</p>
+}
+
+@if (answer is not null)
+{
+    <section class="panel" aria-labelledby="answer-heading">
+        <h2 id="answer-heading">Answer</h2>
+        <p class="answer-text">@answer.Answer</p>
+        <dl>
+            <dt>Answer source</dt><dd>@(answer.AnswerSource ?? "Not specified")</dd>
+            <dt>Conversation ID</dt><dd><code>@answer.ConversationId</code></dd>
+            <dt>Message ID</dt><dd><code>@answer.MessageId</code></dd>
+        </dl>
+        <h3>Citations</h3>
+        @if (answer.Citations.Count == 0)
+        {
+            <p>No citations returned.</p>
+        }
+        else
+        {
+            <ol class="citations">
+                @foreach (var citation in answer.Citations)
+                {
+                    <li>
+                        <strong>[@citation.CitationNumber] @(citation.SourceName ?? "Unnamed source")</strong>
+                        @if (citation.PageNumber is not null) { <span> — page @citation.PageNumber</span> }
+                        <p>@citation.Excerpt</p>
+                        <small>Document: @citation.DocumentId | Chunk: @citation.ChunkId</small>
+                    </li>
+                }
+            </ol>
+        }
+        <h3>Was this answer helpful?</h3>
+        <div class="actions">
+            <button type="button" @onclick="() => SubmitFeedbackAsync(FeedbackRating.Helpful)" disabled="@busy">Helpful</button>
+            <button type="button" class="secondary" @onclick="() => SubmitFeedbackAsync(FeedbackRating.NotHelpful)" disabled="@busy">Not Helpful</button>
+        </div>
+        @if (feedbackStatus is not null)
+        {
+            <p role="status">@feedbackStatus</p>
+        }
+    </section>
+}
+
+@code {
+    private readonly CancellationTokenSource cancellation = new();
+    private string tokenInput = string.Empty;
+    private string question = string.Empty;
+    private string? error;
+    private string? feedbackStatus;
+    private Guid? conversationId;
+    private RagQueryResponse? answer;
+    private bool busy;
+
+    private void SetToken()
+    {
+        if (string.IsNullOrWhiteSpace(tokenInput) || tokenInput.Trim().Any(char.IsWhiteSpace))
+        {
+            error = "Enter a valid access token without whitespace.";
+            return;
+        }
+
+        try
+        {
+            ManualToken.SetToken(tokenInput);
+            tokenInput = string.Empty;
+            NewConversation();
+        }
+        catch (ArgumentException)
+        {
+            tokenInput = string.Empty;
+            error = "Enter a valid API access token.";
+        }
+    }
+
+    private void ClearToken()
+    {
+        ManualToken.Clear();
+        tokenInput = string.Empty;
+        NewConversation();
+    }
+
+    private void NewConversation()
+    {
+        conversationId = null;
+        answer = null;
+        feedbackStatus = null;
+        error = null;
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (busy) return;
+        if (string.IsNullOrWhiteSpace(question) || question.Length > 2000)
+        {
+            error = "Enter a question of 1 to 2000 characters.";
+            return;
+        }
+
+        busy = true;
+        error = null;
+        try
+        {
+            var result = await Api.QueryAsync(new RagQueryRequest(question.Trim(), ConversationId: conversationId), cancellation.Token);
+            conversationId = result.ConversationId;
+            answer = result;
+            question = string.Empty;
+            feedbackStatus = null;
+        }
+        catch (RagApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SubmitFeedbackAsync(FeedbackRating rating)
+    {
+        if (busy || answer is null) return;
+        busy = true;
+        error = null;
+        feedbackStatus = null;
+        try
+        {
+            var result = await Api.SetFeedbackAsync(answer.ConversationId, answer.MessageId, rating, cancellation.Token);
+            feedbackStatus = $"Feedback saved: {result.Rating}.";
+        }
+        catch (RagApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        cancellation.Cancel();
+        cancellation.Dispose();
+    }
+}

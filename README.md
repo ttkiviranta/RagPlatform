@@ -135,6 +135,24 @@ dotnet test RagPlatform.Api.Tests/RagPlatform.Api.Tests.csproj --filter "TestCat
 
 CI runs the unit and PostgreSQL test categories in separate workflows. Live Foundry and Service Bus behaviors require isolated Azure resources; see the [validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
+### Blazor web frontend
+
+`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management and analytics pages are placeholders. The frontend keeps the current conversation in the interactive session and submits feedback using the IDs returned with each answer.
+
+For local development, start the API with its HTTPS profile, then start the web app in a separate terminal:
+
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project RagPlatform.Api --launch-profile https
+dotnet run --project RagPlatform.Web --launch-profile https
+```
+
+Open the web app's HTTPS URL printed at startup. The default API origin is `https://localhost:7085`; set `Api__BaseUrl` for the web process if the API listens elsewhere. HTTPS origins are supported, as is HTTP only for loopback development. The API origin must not include a path, credentials, query, or fragment.
+
+The API requires an Entra access token for its audience and an active authorized application user. In Development, paste a short-lived access token obtained through your approved authentication flow into Chat's **API access** field, then submit a question. The token is kept in server-side interactive session memory, not persisted; refreshing or leaving the session may require entering it again. The API's Foundry credential is separate from the caller's token. Do not put tokens in configuration, logs, screenshots, source control, or shared shell history.
+
+**Security limitation:** frontend sign-in and user authentication are not implemented. The manual token entry is available only in Development and is intended for a trusted local machine over HTTPS. Do not expose this development app to an untrusted network or use it for production; add frontend authentication, per-user delegated token acquisition, and appropriate hosting protections first. `IApiAccessTokenProvider` is the extension point for a future Entra integration.
+
 ### Development environment isolation
 
 Some failures during development came from the workstation rather than the code. For example, host security policy can block a freshly built executable even though the same assembly runs correctly with `dotnet <assembly>.dll`. To separate such cases from product defects, the project was also built and exercised in a clean Windows 11 Hyper-V virtual machine. This is a troubleshooting and validation approach, not a requirement for contributors.
@@ -213,7 +231,7 @@ The resolver's fallback also accepts `RAGPOSTGRES_HOST`, `RAGPOSTGRES_PORT`, `RA
 
 - Configured in GitHub Actions for pushes to `main` and pull requests targeting `main`.
 - Category: `Unit`
-- Current discovered count: 165 tests; the latest local run passed all 165.
+- Current discovered count: 177 tests; the latest local run passed all 177.
 
 ```bash
 dotnet test --filter "TestCategory=Unit"
@@ -245,10 +263,10 @@ dotnet test --filter "TestCategory=PostgreSql"
 ### Current Status
 
 - ✅ GitHub Actions workflows are configured to run the Unit and PostgreSql categories on pushes to `main` and pull requests targeting `main`.
-- ✅ Unit tests: 165 discovered; latest local run 165/165 passed.
+- ✅ Unit tests: 177 discovered; latest local run 177/177 passed.
 - PostgreSql tests: 84 discovered; this local verification did not run against PostgreSQL because `RAGPLATFORM_TEST_POSTGRES_CONNECTION` was unset. The workflow provisions PostgreSQL/pgvector and applies migrations before running this category.
 - ✅ The PostgreSQL CI workflow is configured to apply EF Core migrations and run integration tests against pgvector.
-- ✅ Current automated test inventory: 249 discovered tests (165 Unit + 84 PostgreSql).
+- Current test inventory: 270 discovered tests: 177 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 261 of these tests.
 
 #### Historical baseline
 
