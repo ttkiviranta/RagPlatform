@@ -20,6 +20,8 @@ Rejected or malformed model responses fail the RAG request; they are not returne
 
 ## Response contract
 
+This section describes the response contract at Increment 4. The current API contract may contain additional fields; consult the [current README](../../../README.md#api-surface) and the running API's Swagger/OpenAPI documentation for the latest API surface.
+
 `RagQueryResponse` contains:
 
 - `Answer`: the text returned by the answer-generation service.
