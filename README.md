@@ -211,9 +211,9 @@ The resolver's fallback also accepts `RAGPOSTGRES_HOST`, `RAGPOSTGRES_PORT`, `RA
 
 ### Unit Tests
 
-- Executed in GitHub Actions on every push and pull request.
+- Configured in GitHub Actions for pushes to `main` and pull requests targeting `main`.
 - Category: `Unit`
-- Previously reported baseline: 62 tests, before the search endpoint tests.
+- Current discovered count: 165 tests; the latest local run passed all 165.
 
 ```bash
 dotnet test --filter "TestCategory=Unit"
@@ -225,7 +225,9 @@ dotnet test --filter "TestCategory=Unit"
 - Uses PostgreSQL with pgvector.
 - Applies EF Core migrations automatically.
 - Category: `PostgreSql`
-- Current count: 67 tests
+- Current discovered count: 84 tests.
+
+Run against a disposable PostgreSQL database with pgvector configured through `RAGPLATFORM_TEST_POSTGRES_CONNECTION`, as described in [Local development](#start-postgresql-and-run-the-api). A local run without that setting does not validate this category: the test database helper selects EF InMemory, which cannot map PostgreSQL-only `tsvector` and `vector` types.
 
 ```bash
 dotnet test --filter "TestCategory=PostgreSql"
@@ -242,13 +244,15 @@ dotnet test --filter "TestCategory=PostgreSql"
 
 ### Current Status
 
-- ✅ GitHub Actions CI enabled
-- ✅ Previously reported unit test baseline: 62/62 passed, before the search endpoint tests
-- ✅ PostgreSQL integration tests passing (67/67)
-- ✅ EF Core migrations validated in CI
-- ✅ pgvector integration validated in CI
+- ✅ GitHub Actions workflows are configured to run the Unit and PostgreSql categories on pushes to `main` and pull requests targeting `main`.
+- ✅ Unit tests: 165 discovered; latest local run 165/165 passed.
+- PostgreSql tests: 84 discovered; this local verification did not run against PostgreSQL because `RAGPLATFORM_TEST_POSTGRES_CONNECTION` was unset. The workflow provisions PostgreSQL/pgvector and applies migrations before running this category.
+- ✅ The PostgreSQL CI workflow is configured to apply EF Core migrations and run integration tests against pgvector.
+- ✅ Current automated test inventory: 249 discovered tests (165 Unit + 84 PostgreSql).
 
-The previously reported total was 129 automated tests before the search endpoint tests.
+#### Historical baseline
+
+The earlier documented baseline was 62 Unit tests and 67 PostgreSQL integration tests (129 total), before the search endpoint tests. Those are historical counts, not the current test inventory.
 
 ## Phase 12 Validation Results
 
