@@ -229,7 +229,7 @@ public sealed class ConversationMessageService : IConversationMessageService
         return true;
     }
 
-    public async Task<Guid?> AppendRagExchangeAsync(
+    public async Task<RagExchangePersistenceResult?> AppendRagExchangeAsync(
         Guid? conversationId,
         string userContent,
         string assistantContent,
@@ -321,7 +321,7 @@ public sealed class ConversationMessageService : IConversationMessageService
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return conversation.Id;
+        return new RagExchangePersistenceResult(conversation.Id, assistantMessage.Id);
     }
 
     private async Task RecordDeniedAccessAsync(User currentUser, Guid conversationId, CancellationToken cancellationToken)

@@ -113,7 +113,7 @@ public sealed class RagService : IRagService
             var persistedAnswer = answerResult.AnswerSource == RagAnswerSource.ModelKnowledge
                 ? $"Model knowledge (no supporting documents found):\n{answerResult.Answer}"
                 : answerResult.Answer;
-            var persistedConversationId = await _conversationMessageService.AppendRagExchangeAsync(
+            var persistedExchange = await _conversationMessageService.AppendRagExchangeAsync(
                 conversationId,
                 query,
                 persistedAnswer,
@@ -137,7 +137,8 @@ public sealed class RagService : IRagService
 
             response = new RagQueryResponse
             {
-                ConversationId = persistedConversationId,
+                ConversationId = persistedExchange.ConversationId,
+                MessageId = persistedExchange.AssistantMessageId,
                 Answer = answerResult.Answer,
                 Citations = citedSources,
                 AnswerSource = answerResult.AnswerSource

@@ -237,6 +237,8 @@ public sealed class RagServiceRetrievalTests
         Assert.AreEqual(enabled ? "Helsinki." : PromptBuilder.InsufficientEvidenceResponse, response.Answer);
         Assert.AreEqual(0, response.Citations.Count);
         Assert.AreEqual(enabled ? RagAnswerSource.ModelKnowledge : null, response.AnswerSource);
+        Assert.AreEqual(conversation.PersistedConversationId, response.ConversationId);
+        Assert.AreEqual(conversation.AssistantMessageId, response.MessageId);
         Assert.AreEqual(enabled ? 1 : 0, chat.CallCount);
         Assert.AreEqual(enabled ? "Model knowledge (no supporting documents found):\nHelsinki." : PromptBuilder.InsufficientEvidenceResponse, conversation.AssistantContent);
         Assert.AreEqual(0, conversation.Citations!.Count);
@@ -602,6 +604,8 @@ public sealed class RagServiceRetrievalTests
 
     private sealed class FakeConversationMessageService : IConversationMessageService
     {
+        public Guid PersistedConversationId { get; init; } = Guid.Parse("30000000-0000-0000-0000-000000000001");
+        public Guid AssistantMessageId { get; init; } = Guid.Parse("40000000-0000-0000-0000-000000000001");
         public string? AssistantContent { get; private set; }
         public IReadOnlyList<RagCitationDto>? Citations { get; private set; }
 
@@ -613,11 +617,12 @@ public sealed class RagServiceRetrievalTests
 
         public Task<bool> AppendExchangeAsync(Guid conversationId, string userContent, string assistantContent, CancellationToken cancellationToken = default) => Task.FromResult(true);
 
-        public Task<Guid?> AppendRagExchangeAsync(Guid? conversationId, string userContent, string assistantContent, IReadOnlyList<RagCitationDto> citations, CancellationToken cancellationToken = default)
+        public Task<RagExchangePersistenceResult?> AppendRagExchangeAsync(Guid? conversationId, string userContent, string assistantContent, IReadOnlyList<RagCitationDto> citations, CancellationToken cancellationToken = default)
         {
             AssistantContent = assistantContent;
             Citations = citations;
-            return Task.FromResult<Guid?>(Guid.NewGuid());
+            return Task.FromResult<RagExchangePersistenceResult?>(
+                new RagExchangePersistenceResult(PersistedConversationId, AssistantMessageId));
         }
     }
 }

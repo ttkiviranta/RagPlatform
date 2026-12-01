@@ -20,8 +20,8 @@ public sealed class MessageFeedbackController : ControllerBase
     /// <summary>
     /// Marks an assistant message as helpful or not helpful, replacing any earlier rating by the same user.
     /// </summary>
-    /// <param name="conversationId">The owned conversation.</param>
-    /// <param name="messageId">The assistant message ID returned by the conversation messages endpoint.</param>
+    /// <param name="conversationId">The owned conversation ID returned by the RAG query.</param>
+    /// <param name="messageId">The assistant message ID returned by the RAG query.</param>
     /// <param name="request">The rating.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPut]
@@ -49,8 +49,8 @@ public sealed class MessageFeedbackController : ControllerBase
     /// <summary>
     /// Returns the current user's rating for an assistant message.
     /// </summary>
-    /// <param name="conversationId">The owned conversation.</param>
-    /// <param name="messageId">The assistant message ID.</param>
+    /// <param name="conversationId">The owned conversation ID.</param>
+    /// <param name="messageId">The assistant message ID, returned by the RAG query.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet]
     [ProducesResponseType(typeof(MessageFeedbackResponse), StatusCodes.Status200OK)]

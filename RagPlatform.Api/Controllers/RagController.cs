@@ -26,7 +26,7 @@ public sealed class RagController : ControllerBase
     /// </summary>
     /// <param name="request">The user question, retrieval count, and optional owned conversation.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The generated answer and references to its retrieved sources.</returns>
+    /// <returns>The generated answer, its persisted conversation and assistant message IDs, and references to retrieved sources.</returns>
     [HttpPost("rag/query")]
     [ProducesResponseType(typeof(RagQueryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

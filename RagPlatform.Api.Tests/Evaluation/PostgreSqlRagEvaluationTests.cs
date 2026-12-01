@@ -192,6 +192,7 @@ public sealed class PostgreSqlRagEvaluationTests : PostgreSqlTestClassBase
         Assert.AreEqual(2, messages.Count);
         var userMessage = messages.Single(message => message.Role == ConversationMessageRole.User);
         var assistantMessage = messages.Single(message => message.Role == ConversationMessageRole.Assistant);
+        Assert.AreEqual(assistantMessage.Id, response.MessageId);
         Assert.AreEqual("What is the synthetic answer?", userMessage.Content);
         Assert.AreEqual("Synthetic answer [1].", assistantMessage.Content);
 

@@ -381,6 +381,7 @@ Example fallback response:
 ```json
 {
   "conversationId": "00000000-0000-0000-0000-000000000000",
+  "messageId": "00000000-0000-0000-0000-000000000000",
   "answer": "Helsinki.",
   "answerSource": "ModelKnowledge",
   "citations": []
@@ -408,9 +409,8 @@ PUT /api/conversations/{conversationId}/messages/{messageId}/feedback
 GET /api/conversations/{conversationId}/messages/{messageId}/feedback
 ```
 
-1. Call `POST /api/rag/query` and note the returned `conversationId`.
-2. Call `GET /api/conversations/{conversationId}/messages` and take the `id` of the assistant message.
-3. Submit the rating:
+1. Call `POST /api/rag/query` and note the returned `conversationId` and assistant `messageId`.
+2. Submit the rating directly using those IDs:
 
 ```json
 { "rating": "Helpful" }
@@ -418,7 +418,9 @@ GET /api/conversations/{conversationId}/messages/{messageId}/feedback
 
 The response contains `conversationId`, `messageId`, `rating`, `createdAtUtc` and `updatedAtUtc`. A second `PUT` replaces the rating. `GET` returns the stored rating.
 
-Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. `POST /api/rag/query` does not yet return the assistant message ID, and there is no endpoint to remove feedback.
+The `messageId` in the RAG response identifies the persisted assistant message and can be used directly with the feedback route. The response adds this field while retaining the existing `conversationId`, `answer`, `citations`, and optional `answerSource` fields.
+
+Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. There is no endpoint to remove feedback.
 
 ## Roadmap
 

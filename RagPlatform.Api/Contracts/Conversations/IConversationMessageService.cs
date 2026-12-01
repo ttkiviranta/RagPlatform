@@ -24,7 +24,7 @@ public interface IConversationMessageService
         string assistantContent,
         CancellationToken cancellationToken = default);
 
-    Task<Guid?> AppendRagExchangeAsync(
+    Task<RagExchangePersistenceResult?> AppendRagExchangeAsync(
         Guid? conversationId,
         string userContent,
         string assistantContent,

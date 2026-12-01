@@ -36,7 +36,7 @@ public sealed class ModelKnowledgeFallbackContractTests
         var response = new RagQueryResponse { ConversationId = Guid.Empty, Answer = "answer" };
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
 
-        CollectionAssert.AreEquivalent(new[] { "conversationId", "answer", "citations" },
+        CollectionAssert.AreEquivalent(new[] { "conversationId", "messageId", "answer", "citations" },
             json.RootElement.EnumerateObject().Select(property => property.Name).ToArray());
         Assert.AreEqual("answer", json.RootElement.GetProperty("answer").GetString());
         Assert.AreEqual(0, json.RootElement.GetProperty("citations").GetArrayLength());
