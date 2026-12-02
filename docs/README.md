@@ -2,6 +2,8 @@
 
 This archive consolidates phase documentation available in the repository as of 2026-11-15. It is an index and curated summary, not a claim that missing design records, test logs, or operational reports were recovered. The Phase 14 proposal and proposed roadmap alignment below were added on 2026-11-16 and do not change the historical archive snapshot.
 
+Individual phase and proposal documents describe their original scope, not necessarily today's API contract. For current behavior and development troubleshooting, use the [root README](../README.md); for current acceptance evidence, use [validation status](validation/acceptance-status.md). Optional model-knowledge fallback has since been implemented, but this does not implement or approve the entire Phase 14 proposal.
+
 ## Phase archive
 
 - [Phase 01 - API Foundation](phases/phase01/README.md)

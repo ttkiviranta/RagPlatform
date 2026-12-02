@@ -4,7 +4,7 @@
 
 This plan turns the [combined validation roadmap](phase12-phase13-validation-roadmap.md) into executable acceptance tasks for Phase 12 document ingestion and Phase 13 Document Q&A. It is a test procedure, not evidence that these tests have passed. Record the results, evidence, and reviewer approval for each task before changing either phase to accepted.
 
-**Current gate:** PG-01 is blocked on the current workstation by Windows Smart App Control's enforced `VerifiedAndReputableDesktop` policy (`0283ac0f-fff1-49ae-ada1-8a933130cad6`). EF design-time execution and test hosts are blocked; no application defect has been identified. Run .NET validation only in an approved compatible environment. Phase 12 worker remains disabled outside an isolated test environment, and Phase 13 remains implementation-complete but acceptance-pending. Do not use production documents, shared queues, or production identities for these runs.
+**Current gate:** PG-01 fresh and upgrade migration acceptance remains unproven. An earlier workstation attempt was blocked by Windows Smart App Control before EF execution; later integration tests and live pilot requests have run, but do not by themselves establish PG-01. See [acceptance status](acceptance-status.md) for recorded evidence. Run .NET validation only in an approved compatible environment. Phase 12 worker remains disabled outside an isolated test environment, and Phase 13 remains implementation-complete but acceptance-pending. Do not use production documents, shared queues, or production identities for these runs.
 
 ## Run record and common prerequisites
 

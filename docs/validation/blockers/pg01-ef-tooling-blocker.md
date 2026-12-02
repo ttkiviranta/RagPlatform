@@ -1,5 +1,7 @@
 # PG-01 Blocker — EF Tooling Blocked by Windows App Control
 
+This document records the original workstation-specific blocker and its observed database state. Subsequent integration tests and live pilot requests have run in a compatible environment; see [acceptance status](../acceptance-status.md). That later execution does not itself satisfy PG-01's fresh and upgrade migration exit criteria or prove the original workstation policy changed. For the Hyper-V development workflow, see the [README troubleshooting guide](../../../README.md#troubleshooting).
+
 ## Status
 
 **Open — PG-01 migration execution is blocked by workstation App Control.** PostgreSQL and pgvector are available, and migration source files/history were inspected. A newly generated .NET 10 console application also fails to run under the current policy, showing that the issue is not specific to RagPlatform. Fresh and upgrade migrations have not been executed. No application code or security policy was changed.

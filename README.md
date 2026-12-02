@@ -65,11 +65,11 @@ PDF upload
   → PostgreSQL / pgvector
 
 Question
-  → authorized vector retrieval
+  → authorized vector retrieval (or optional hybrid RRF and reranking)
   → bounded evidence context
   → Azure AI Foundry answer generation
   → server-validated citations
-  → optional owner-scoped conversation persistence
+  → owner-scoped conversation and answer persistence
 ```
 
 The import worker runs in `RagPlatform.Api` and is opt-in. It is disabled by default pending Phase 12 acceptance. Retrieval and authorization are application-controlled; model output is not an authorization boundary. Conversation history is owner- and tenant-scoped, bounded, and not treated as evidence for later answers.
@@ -114,7 +114,7 @@ The repository pins .NET SDK 10.0.100 in `global.json` and the EF Core CLI in `.
 docker compose up -d postgres
 dotnet restore
 dotnet tool restore
-dotnet ef database update
+dotnet ef database update --project RagPlatform.Api
 dotnet run --project RagPlatform.Api
 ```
 
@@ -127,7 +127,7 @@ dotnet build RagPlatform.slnx
 dotnet test RagPlatform.Api.Tests/RagPlatform.Api.Tests.csproj --filter "TestCategory=Unit"
 ```
 
-Database-backed tests are categorized as `PostgreSql` and require a disposable PostgreSQL instance with pgvector. Configure `ConnectionStrings__DefaultConnection` for migrations and set `RAGPLATFORM_TEST_POSTGRES_CONNECTION` to the same disposable test database, then apply migrations with `dotnet ef database update` and run:
+Database-backed tests are categorized as `PostgreSql` and require a disposable PostgreSQL instance with pgvector. Configure `ConnectionStrings__DefaultConnection` for migrations and set `RAGPLATFORM_TEST_POSTGRES_CONNECTION` to the same disposable test database, then apply migrations with `dotnet ef database update --project RagPlatform.Api` and run:
 
 ```bash
 dotnet test RagPlatform.Api.Tests/RagPlatform.Api.Tests.csproj --filter "TestCategory=PostgreSql"
@@ -179,7 +179,7 @@ Suggested workflow:
 1. Create the VM from a clean Windows 11 image and take a checkpoint before installing project tooling.
 2. Install the tools listed above, clone the repository, and sign in with Azure CLI if Azure-backed features are needed.
 3. Publish the PostgreSQL port from the host container, allow access from the VM network, and supply the connection string through User Secrets or environment variables. Do not commit credentials.
-4. Apply migrations with `dotnet ef database update`, then build, run, and exercise the same API request on both machines.
+4. From the repository root, apply migrations with `dotnet ef database update --project RagPlatform.Api`, then build, run, and exercise the same API request on both machines.
 5. Compare the results using the table above before changing application code.
 
 Using one shared database keeps data and schema constant between the two environments, but it also means migrations and test data affect both. Use a disposable database for destructive or test-data-sensitive work. This approach isolates host-specific behavior; it does not replace the automated unit and PostgreSQL integration tests or the live Azure validation described in the [validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
@@ -223,7 +223,39 @@ $env:RAGPOSTGRES_PASSWORD="postgres"
 dotnet ef database update --project RagPlatform.Api
 ```
 
-The resolver's fallback also accepts `RAGPOSTGRES_HOST`, `RAGPOSTGRES_PORT`, `RAGPOSTGRES_DB`, and `RAGPOSTGRES_USER`; when unset, these default to `localhost`, `5432`, `ragplatform`, and `postgres`. Do not commit credentials or put them in shared shell history.
+The resolver's fallback also accepts `RAGPOSTGRES_HOST`, `RAGPOSTGRES_PORT`, `RAGPOSTGRES_DB`, and `RAGPOSTGRES_USER`; when unset, these default to `localhost`, `5432`, `ragplatform`, and `postgres`. The fallback is not used if design-time configuration supplies a nonempty `ConnectionStrings:DefaultConnection`; in that case set the full design-time connection string instead. Remove the process environment variable after use with `Remove-Item Env:RAGPOSTGRES_PASSWORD`. Do not commit credentials or put them in shared shell history.
+
+#### Host Docker PostgreSQL from the Hyper-V VM
+
+In the validation setup, PostgreSQL/pgvector ran in Docker on the host and the VM connected to the host's published port. On the host, start the Compose service and confirm its published port:
+
+```powershell
+docker compose up -d postgres
+docker compose ps
+```
+
+Find the host IP reachable from the VM on the relevant Hyper-V network, rather than using the container IP or `localhost`. From the VM, substitute that address and check TCP connectivity:
+
+```powershell
+$hostAddress = "HOST_IP_REACHABLE_FROM_VM"
+Test-NetConnection -ComputerName $hostAddress -Port 5432
+```
+
+Check `TcpTestSucceeded`, the host Docker port mapping, Hyper-V switch/routing, and host firewall rules restricted to the VM network if the test fails. A successful TCP connection does not validate PostgreSQL credentials, schema, pgvector, or migrations. Configure the VM's `ConnectionStrings:DefaultConnection` through User Secrets or a protected environment, using the host address and the actual database credentials; `localhost` inside the VM means the VM itself. For the resolver's fallback, set `RAGPOSTGRES_HOST` to the host address as well as `RAGPOSTGRES_PASSWORD` when password authentication is required. Do not expose the sample Compose credentials or database port on an untrusted network; use a disposable database for tests.
+
+#### Host-to-VM API access
+
+During development, the host browser and Blazor UI were used alongside an API in the Hyper-V VM. Swagger worked inside the VM, but the host could not reach the API. In the VM, `netstat -ano | findstr :5172` showed `127.0.0.1:5172`: the launch profile bound Kestrel to loopback, not a VM network interface. For a **temporary, isolated-network connectivity diagnosis**, the API was started in the VM without a launch profile:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT="Development"
+$env:ASPNETCORE_URLS="http://0.0.0.0:5172"
+dotnet run --project RagPlatform.Api --no-launch-profile
+```
+
+From the host, use the VM's reachable IP in `Test-NetConnection -ComputerName VM_IP -Port 5172` and inspect the listener and narrowly scoped VM firewall rules if the connection fails. `0.0.0.0` listens on all VM interfaces; it is not the address clients should use. Restrict the listener and network access to the trusted test environment and stop it after diagnosis. The HTTP Swagger endpoint can confirm reachability, but do **not** send bearer tokens, prompts, documents, or other sensitive data over this connection. Swagger availability is also not proof of API authorization or a working RAG query.
+
+The current Blazor app runs its API client on the web server, not in the host browser. Its `Api:BaseUrl` permits remote HTTPS origins or loopback HTTP only; it rejects `http://VM_IP:5172`. For the host web app to call a remote VM API, configure a reachable HTTPS API origin with a certificate trusted by the web host and valid for that hostname, and set `Api__BaseUrl` for the web process. The default `https://localhost:7085` points to the web host itself, not the VM. The frontend's manual token entry remains Development-only and is not production authentication.
 
 ## Testing and CI
 
@@ -420,7 +452,7 @@ Limitations:
 
 ### Response feedback
 
-Users can rate an assistant answer as `Helpful` or `NotHelpful`. Feedback is stored in the `MessageFeedback` table (one row per assistant message, replaced when the rating changes) and removed when the conversation is deleted. Existing databases require the `AddMessageFeedback` EF Core migration (`dotnet ef database update`).
+Users can rate an assistant answer as `Helpful` or `NotHelpful`. Feedback is stored in the `MessageFeedback` table (one row per assistant message, replaced when the rating changes) and removed when the conversation is deleted. Existing databases require the `AddMessageFeedback` EF Core migration (`dotnet ef database update --project RagPlatform.Api` from the repository root).
 
 ```text
 PUT /api/conversations/{conversationId}/messages/{messageId}/feedback

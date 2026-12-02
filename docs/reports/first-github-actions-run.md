@@ -1,5 +1,7 @@
 # First GitHub Actions Run Investigation
 
+This report preserves the first run and its contemporaneous Increment 2 recommendation. The repository now has separate Unit and PostgreSQL CI workflows; see the [current testing guidance](../../README.md#testing-and-ci) for their scope and current status.
+
 ## Run summary
 
 | Item | Result |

@@ -3,6 +3,8 @@
 **Assessment date:** 2026-11-16  
 **Scope:** Repository documentation and checked application configuration. This is not a live Azure subscription inventory; no Azure Resource Graph query or portal inspection was performed. Resource presence must be confirmed in the target non-production subscription before validation.
 
+This is a historical resource assessment, not a current migration or environment inventory. Later PostgreSQL integration tests and live pilot requests have run; see [acceptance status](acceptance-status.md). Recheck resource readiness and migration history against the selected database and current source chain before a new validation run.
+
 ## Readiness summary
 
 The documentation describes the Azure services required for acceptance, but does not identify a current subscription, resource group, or complete set of resource names/endpoints. Historical integration checks show that some services were used during earlier phases; that does not prove that the same resources remain provisioned or are ready for Phase 12–13 validation.
@@ -14,7 +16,7 @@ The documentation describes the Azure services required for acceptance, but does
 | Azure Service Bus | Required for the isolated import queue, worker processing, settlement, retry, and DLQ validation | Not required for standalone Q&A; required for combined ingestion-to-answer validation | Functional processing is verified against the current environment, but formal isolated settlement/retry/DLQ acceptance, dedicated-resource isolation, and least-privilege identity evidence remain open. Worker defaults to disabled. |
 | Application Insights | Required for worker operational evidence, or an explicitly approved equivalent telemetry target | Required for retrieval/answer metrics, failure and abstention monitoring, privacy, and performance baselines | Telemetry code/package is present, but no Application Insights resource name or current connection is recorded; checked `appsettings.json` has an empty connection string. **Resource connectivity and alerting unverified.** |
 | Microsoft Entra ID | Required for API users and least-privilege service identities for Blob, Service Bus, and Foundry | Required for API authorization tests and Foundry inference identity | Phase 10 authentication and Phase 11 Foundry authentication are documented as validated; non-secret tenant/client configuration values exist. Current app registration, scopes/roles, test users, managed identity/service principal, and Azure role assignments are not confirmed. **Historically integrated; current validation identities/permissions unverified.** |
-| PostgreSQL + pgvector | Required for fresh/upgrade migrations and import persistence tests | Required for vector retrieval, authorization, conversations, and citation persistence | Local Docker PostgreSQL 16.15 and pgvector 0.8.7 were verified. The existing `ragplatform` database is non-fresh and is at 14 of 16 migrations. **Local prerequisite exists; dedicated disposable validation databases are not evidenced.** An Azure-managed PostgreSQL resource is not documented or required if an isolated supported PostgreSQL instance is available. |
+| PostgreSQL + pgvector | Required for fresh/upgrade migrations and import persistence tests | Required for vector retrieval, authorization, conversations, and citation persistence | Local Docker PostgreSQL 16.15 and pgvector 0.8.7 were verified. At the 2026-11-16 assessment, the existing `ragplatform` database was non-fresh and at 14 of 16 migrations; recheck current history and source migrations. **Dedicated disposable validation databases were not evidenced.** An Azure-managed PostgreSQL resource is not documented or required if an isolated supported PostgreSQL instance is available. |
 
 ## Resources required by phase
 
@@ -122,12 +124,12 @@ Record non-secret resource aliases/IDs, environment, region, owner, validation r
 - [x] Local PostgreSQL/pgvector prerequisite previously verified: PostgreSQL 16.15 and pgvector 0.8.7.
 - [ ] Provision or identify a disposable test instance with the supported PostgreSQL version and `vector` extension enabled.
 - [ ] Create separate disposable targets for the empty-database migration and prior-schema upgrade paths; never reset the existing `ragplatform` database.
-- [ ] Record `__EFMigrationsHistory` and confirm all expected migrations after PG-01. The existing database is at 14 of 16 migrations and is not the latest target.
+- [ ] Record `__EFMigrationsHistory` and confirm all expected migrations after PG-01. The 2026-11-16 assessment recorded the existing database at 14 of 16 migrations; this is not a current database status or a fresh target.
 - [ ] Verify required tables, vector dimensions/indexes, foreign keys, constraints, and query support using the real Npgsql/EF model.
 - [ ] Seed only synthetic owners, tenants, documents, chunks, and deterministic vectors; capture IDs/counts and expected ranking/authorization outcomes, not contents or vector payloads.
 - [ ] Capture migration output, extension/version, schema summary, transaction/locking/idempotency results, and sanitized SQL/query evidence.
 
-**Current evidence:** Local prerequisite instance exists and was inspected. The PG-01 fresh/upgrade tests are blocked by workstation Smart App Control; disposable migration targets and a completed migration run are not evidenced. An Azure-managed PostgreSQL resource is not documented and is optional if a suitable isolated PostgreSQL instance is provided.
+**Assessment evidence:** A local prerequisite instance existed and was inspected. The original PG-01 fresh/upgrade tests were blocked by workstation Smart App Control; disposable migration targets and a completed fresh/upgrade run were not evidenced in this assessment. Later integration execution is described in [acceptance status](acceptance-status.md), but does not by itself establish the PG-01 gate. An Azure-managed PostgreSQL resource is not required if a suitable isolated PostgreSQL instance is provided.
 
 ## Readiness decision and next action
 

@@ -23,6 +23,8 @@ Resource-scoped `Foundry User` and `Cognitive Services User` roles are named for
 
 The README marks Phase 11 validated: Foundry Entra authentication, 1536-dimensional embedding generation and persistence, chunk-to-embedding-to-vector flow, grounded chat with source identifiers, scoped retrieval, optional owner-scoped conversation context, and operational-only audit events.
 
+This is historical Phase 11 evidence. For the later bounded, user-message-only conversation history behavior, see [Phase 13 conversation persistence](../phase13/increment05-conversation-persistence.md).
+
 ## Limitations and missing records
 
 No standalone model comparison, latency/cost evaluation, production-readiness report, or retrospective was found. Phase 11 validates inference integration, not the later Phase 12 asynchronous import rollout or the complete Phase 13 Q&A acceptance criteria.

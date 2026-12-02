@@ -6,7 +6,7 @@ This collection supports the validated Phase 10A authentication, Phase 10B owner
 
 1. Import `RagPlatform.postman_collection.json` into Postman.
 2. Import `RagPlatform.environment.template.json` and select **RagPlatform Local**.
-3. Start the API using the HTTP profile. The default local URL is `http://localhost:5172`.
+3. Start the API. The template's HTTP URL, `http://localhost:5172`, is for trusted loopback development only; for other connections use the HTTPS profile and configure `baseUrl` to the actual trusted HTTPS origin.
 4. Configure and acquire User A's and User B's delegated access tokens as described below.
 5. Store each access token in the corresponding variable in your local Postman environment. Do not save tokens in the collection or commit an environment after adding tokens.
 

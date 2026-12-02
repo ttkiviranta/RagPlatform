@@ -1,5 +1,7 @@
 # URL Import Security Review
 
+The findings and “not yet fixed” decision below describe the original review. The later implementation is summarized in [Decision status](#decision-status); review current source and test results for present behavior rather than treating the original finding as current.
+
 ## Executive summary
 
 The URL import feature has a confirmed server-side request forgery (SSRF) exposure. An active user can submit an arbitrary absolute HTTP(S) URL, and the API fetches it without restricting the destination. Automatic redirects are not revalidated, so the fetch can potentially reach internal services. The imported response content is returned to the caller, which creates a potential data-exposure path.

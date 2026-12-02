@@ -3,6 +3,8 @@
 **Assessment date:** 2026-11-16  
 **Scope:** Current repository implementation and recorded acceptance evidence; no code or workstation settings changed.
 
+This is a historical assessment of the workstation and repository at that date, not the current migration inventory or a claim that all later execution is blocked. Subsequent PostgreSQL integration tests and live pilot requests have run; consult the [acceptance status](acceptance-status.md) for later evidence and remaining gates. The Windows 11 Hyper-V development workflow is documented in the [README troubleshooting guide](../../README.md#troubleshooting).
+
 ## Executive decision
 
 | Area | Current status |

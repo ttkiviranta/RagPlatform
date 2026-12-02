@@ -1,5 +1,7 @@
 # PostgreSQL Connection-String Fix — Technical Debt Resolution
 
+This report preserves the original change and test outcome. The current shared fallback is implemented by `RagPlatform.Api/Data/PostgreSqlConnectionStringResolver.cs`, used by both runtime startup and `ApplicationDbContextDesignTimeFactory`; see [README migration troubleshooting](../../README.md#ef-core-migrations-and-postgresql-password) for the later design-time password scenario. The historical blocked test run below does not describe all subsequent executions.
+
 ## Problem description
 
 The PostgreSQL fallback configuration could produce an invalid connection string when the API was configured through `RAGPOSTGRES_*` environment variables. In particular, a supplied password was not included as its value, potentially preventing the API from authenticating with PostgreSQL.
