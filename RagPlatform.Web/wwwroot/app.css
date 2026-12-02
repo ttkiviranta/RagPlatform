@@ -66,6 +66,12 @@ dt { font-weight: 600; margin-top: .7rem; }
 dd { margin: .2rem 0; overflow-wrap: anywhere; }
 .citations { padding-left: 1.5rem; }
 .citations li { margin-bottom: 1rem; overflow-wrap: anywhere; }
+.timeline { display: grid; gap: .9rem; }
+.timeline-message { border: 1px solid #d5deea; border-radius: .4rem; padding: 1rem; }
+.timeline-message.user { background: #f8fbff; border-color: #b7cde8; }
+.timeline-message.assistant { background: #f7fbf6; border-color: #bfd9bf; }
+.timeline-message h3 { margin-top: 0; margin-bottom: .5rem; }
+.timeline-message h4 { margin: 1rem 0 .4rem 0; }
 #blazor-error-ui { display: none; background: #ffeded; bottom: 0; position: fixed; width: 100%; padding: 1rem; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 1rem; }
 @media (max-width: 700px) {

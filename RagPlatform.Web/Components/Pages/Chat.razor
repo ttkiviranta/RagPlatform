@@ -48,56 +48,88 @@ else
     <p class="error" role="alert">@error</p>
 }
 
-@if (answer is not null)
-{
-    <section class="panel" aria-labelledby="answer-heading">
-        <h2 id="answer-heading">Answer</h2>
-        <p class="answer-text">@answer.Answer</p>
-        <dl>
-            <dt>Answer source</dt><dd>@(answer.AnswerSource ?? "Not specified")</dd>
-            <dt>Conversation ID</dt><dd><code>@answer.ConversationId</code></dd>
-            <dt>Message ID</dt><dd><code>@answer.MessageId</code></dd>
-        </dl>
-        <h3>Citations</h3>
-        @if (answer.Citations.Count == 0)
-        {
-            <p>No citations returned.</p>
-        }
-        else
-        {
-            <ol class="citations">
-                @foreach (var citation in answer.Citations)
-                {
-                    <li>
-                        <strong>[@citation.CitationNumber] @(citation.SourceName ?? "Unnamed source")</strong>
-                        @if (citation.PageNumber is not null) { <span> — page @citation.PageNumber</span> }
-                        <p>@citation.Excerpt</p>
-                        <small>Document: @citation.DocumentId | Chunk: @citation.ChunkId</small>
-                    </li>
-                }
-            </ol>
-        }
-        <h3>Was this answer helpful?</h3>
-        <div class="actions">
-            <button type="button" @onclick="() => SubmitFeedbackAsync(FeedbackRating.Helpful)" disabled="@busy">Helpful</button>
-            <button type="button" class="secondary" @onclick="() => SubmitFeedbackAsync(FeedbackRating.NotHelpful)" disabled="@busy">Not Helpful</button>
+<section class="panel" aria-labelledby="history-heading">
+    <h2 id="history-heading">Conversation</h2>
+    @if (conversationId is not null)
+    {
+        <p><strong>Conversation ID:</strong> <code>@conversationId</code></p>
+    }
+
+    @if (historyLoading)
+    {
+        <p role="status">Loading conversation history...</p>
+    }
+    else if (conversationId is null)
+    {
+        <p>No active conversation yet. Submit a question to start.</p>
+    }
+    else if (messages.Count == 0)
+    {
+        <p>This conversation has no messages yet.</p>
+    }
+    else
+    {
+        <div class="timeline">
+            @foreach (var message in messages)
+            {
+                var isAssistant = IsAssistantMessage(message);
+                <article class="timeline-message @(isAssistant ? "assistant" : "user")">
+                    <h3>@(isAssistant ? "Assistant" : "User")</h3>
+                    <p class="answer-text">@message.Content</p>
+                    @if (isAssistant)
+                    {
+                        <dl>
+                            <dt>Answer source</dt><dd>@GetAnswerSourceLabel(message.Id)</dd>
+                            <dt>Message ID</dt><dd><code>@message.Id</code></dd>
+                        </dl>
+
+                        <h4>Citations</h4>
+                        @if (message.Citations.Count == 0)
+                        {
+                            <p>No citations returned.</p>
+                        }
+                        else
+                        {
+                            <ol class="citations">
+                                @foreach (var citation in message.Citations)
+                                {
+                                    <li>
+                                        <strong>[@citation.CitationNumber] @(citation.SourceName ?? "Unnamed source")</strong>
+                                        @if (citation.PageNumber is not null) { <span> — page @citation.PageNumber</span> }
+                                        <p>@citation.Excerpt</p>
+                                        <small>Document: @citation.DocumentId | Chunk: @citation.ChunkId</small>
+                                    </li>
+                                }
+                            </ol>
+                        }
+
+                        <h4>Was this answer helpful?</h4>
+                        <div class="actions">
+                            <button type="button" @onclick="() => SubmitFeedbackAsync(message.Id, FeedbackRating.Helpful)" disabled="@busy">Helpful</button>
+                            <button type="button" class="secondary" @onclick="() => SubmitFeedbackAsync(message.Id, FeedbackRating.NotHelpful)" disabled="@busy">Not Helpful</button>
+                        </div>
+                        @if (feedbackStatusByMessageId.TryGetValue(message.Id, out var status))
+                        {
+                            <p role="status">@status</p>
+                        }
+                    }
+                </article>
+            }
         </div>
-        @if (feedbackStatus is not null)
-        {
-            <p role="status">@feedbackStatus</p>
-        }
-    </section>
-}
+    }
+</section>
 
 @code {
     private readonly CancellationTokenSource cancellation = new();
+    private readonly List<ConversationMessageResponse> messages = [];
+    private readonly Dictionary<Guid, string?> answerSources = [];
+    private readonly Dictionary<Guid, string> feedbackStatusByMessageId = [];
     private string tokenInput = string.Empty;
     private string question = string.Empty;
     private string? error;
-    private string? feedbackStatus;
     private Guid? conversationId;
-    private RagQueryResponse? answer;
     private bool busy;
+    private bool historyLoading;
 
     private void SetToken()
     {
@@ -130,9 +162,11 @@ else
     private void NewConversation()
     {
         conversationId = null;
-        answer = null;
-        feedbackStatus = null;
+        messages.Clear();
+        answerSources.Clear();
+        feedbackStatusByMessageId.Clear();
         error = null;
+        historyLoading = false;
     }
 
     private async Task SubmitAsync()
@@ -150,9 +184,9 @@ else
         {
             var result = await Api.QueryAsync(new RagQueryRequest(question.Trim(), ConversationId: conversationId), cancellation.Token);
             conversationId = result.ConversationId;
-            answer = result;
+            answerSources[result.MessageId] = result.AnswerSource;
             question = string.Empty;
-            feedbackStatus = null;
+            await LoadConversationHistoryAsync(result.ConversationId);
         }
         catch (RagApiException ex)
         {
@@ -165,16 +199,32 @@ else
         }
     }
 
-    private async Task SubmitFeedbackAsync(FeedbackRating rating)
+    private async Task LoadConversationHistoryAsync(Guid activeConversationId)
     {
-        if (busy || answer is null) return;
-        busy = true;
-        error = null;
-        feedbackStatus = null;
+        historyLoading = true;
         try
         {
-            var result = await Api.SetFeedbackAsync(answer.ConversationId, answer.MessageId, rating, cancellation.Token);
-            feedbackStatus = $"Feedback saved: {result.Rating}.";
+            var history = await Api.GetConversationMessagesAsync(activeConversationId, cancellation.Token);
+            messages.Clear();
+            messages.AddRange(history
+                .OrderBy(message => message.CreatedAtUtc)
+                .ThenBy(message => message.Id));
+        }
+        finally
+        {
+            historyLoading = false;
+        }
+    }
+
+    private async Task SubmitFeedbackAsync(Guid messageId, FeedbackRating rating)
+    {
+        if (busy || conversationId is null) return;
+        busy = true;
+        error = null;
+        try
+        {
+            var result = await Api.SetFeedbackAsync(conversationId.Value, messageId, rating, cancellation.Token);
+            feedbackStatusByMessageId[messageId] = $"Feedback saved: {result.Rating}.";
         }
         catch (RagApiException ex)
         {
@@ -185,6 +235,16 @@ else
         {
             busy = false;
         }
+    }
+
+    private static bool IsAssistantMessage(ConversationMessageResponse message) =>
+        string.Equals(message.Role, "Assistant", StringComparison.OrdinalIgnoreCase);
+
+    private string GetAnswerSourceLabel(Guid messageId)
+    {
+        return answerSources.TryGetValue(messageId, out var source)
+            ? (string.IsNullOrWhiteSpace(source) ? "Not specified" : source)
+            : "Not specified";
     }
 
     public void Dispose()

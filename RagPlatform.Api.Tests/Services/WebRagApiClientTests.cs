@@ -120,6 +120,77 @@ public sealed class WebRagApiClientTests
     }
 
     [TestMethod]
+    public async Task GetConversationMessagesAsync_ReturnsChronologicalConversationHistory()
+    {
+        var userMessageId = Guid.Parse("30000000-0000-0000-0000-000000000001");
+        var assistantMessageId = Guid.Parse("30000000-0000-0000-0000-000000000002");
+        var handler = new RecordingHandler(_ => JsonResponse(new[]
+        {
+            new
+            {
+                id = userMessageId,
+                conversationId = ConversationId,
+                role = "User",
+                content = "What is the capital of Finland?",
+                citations = Array.Empty<object>(),
+                createdAtUtc = DateTime.UtcNow
+            },
+            new
+            {
+                id = assistantMessageId,
+                conversationId = ConversationId,
+                role = "Assistant",
+                content = "Helsinki.",
+                citations = new object[] { new { citationNumber = 1, sourceName = "source.txt", excerpt = "Evidence" } },
+                createdAtUtc = DateTime.UtcNow.AddMilliseconds(1)
+            }
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var result = await client.GetConversationMessagesAsync(ConversationId);
+
+        Assert.AreEqual(HttpMethod.Get, handler.Method);
+        Assert.AreEqual($"/api/conversations/{ConversationId}/messages", handler.Uri!.AbsolutePath);
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual("User", result[0].Role);
+        Assert.AreEqual("Assistant", result[1].Role);
+        Assert.AreEqual("source.txt", result[1].Citations.Single().SourceName);
+    }
+
+    [TestMethod]
+    public async Task GetConversationMessagesAsync_InvalidConversationHistory_IsRejected()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(new[]
+        {
+            new
+            {
+                id = Guid.Empty,
+                conversationId = ConversationId,
+                role = "Assistant",
+                content = "answer",
+                citations = Array.Empty<object>(),
+                createdAtUtc = DateTime.UtcNow
+            }
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var error = await Assert.ThrowsExactlyAsync<RagApiException>(() => client.GetConversationMessagesAsync(ConversationId));
+
+        StringAssert.Contains(error.Message, "invalid conversation history response");
+    }
+
+    [TestMethod]
+    public async Task GetConversationMessagesAsync_EmptyHistory_ReturnsEmptyList()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(Array.Empty<object>()));
+        var client = CreateClient(handler, "user-token");
+
+        var result = await client.GetConversationMessagesAsync(ConversationId);
+
+        Assert.AreEqual(0, result.Count);
+    }
+
+    [TestMethod]
     public async Task QueryAsync_WithoutToken_DoesNotSendRequest()
     {
         var handler = new RecordingHandler(_ => JsonResponse(new { }));

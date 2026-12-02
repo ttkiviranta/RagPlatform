@@ -137,7 +137,7 @@ CI runs the unit and PostgreSQL test categories in separate workflows. Live Foun
 
 ### Blazor web frontend
 
-`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management remains a placeholder. The frontend keeps the current conversation in the interactive session, submits feedback using the IDs returned with each answer, and shows aggregate feedback metrics on the Analytics page.
+`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management remains a placeholder. The frontend keeps the current conversation in the interactive session, submits feedback using the IDs returned with each answer, shows the active conversation as a user/assistant timeline loaded from `GET /api/conversations/{conversationId}/messages`, and shows aggregate feedback metrics on the Analytics page.
 
 For local development, start the API with its HTTPS profile, then start the web app in a separate terminal:
 
@@ -496,6 +496,8 @@ The response contains `conversationId`, `messageId`, `rating`, `createdAtUtc` an
 The `messageId` in the RAG response identifies the persisted assistant message and can be used directly with the feedback route. The response adds this field while retaining the existing `conversationId`, `answer`, `citations`, and optional `answerSource` fields.
 
 Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Feedback stats are also owner-scoped and computed from persisted records. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. There is no endpoint to remove feedback.
+
+The Chat page refreshes its visible timeline by calling `GET /api/conversations/{conversationId}/messages` after each successful `POST /api/rag/query`. Messages are shown in chronological order. Assistant entries display answer source when available, citations, and feedback controls; user entries show the submitted question content.
 
 ## Roadmap
 

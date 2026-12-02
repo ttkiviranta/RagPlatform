@@ -21,6 +21,31 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
         return response;
     }
 
+    public async Task<IReadOnlyList<ConversationMessageResponse>> GetConversationMessagesAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        if (conversationId == Guid.Empty)
+        {
+            throw new ArgumentException("A conversation ID is required.", nameof(conversationId));
+        }
+
+        var response = await SendAsync<List<ConversationMessageResponse>>(HttpMethod.Get,
+            $"api/conversations/{conversationId}/messages",
+            payload: null,
+            cancellationToken);
+
+        if (response.Any(message =>
+                message.Id == Guid.Empty
+                || message.ConversationId != conversationId
+                || string.IsNullOrWhiteSpace(message.Role)
+                || message.Content is null
+                || message.Citations is null))
+        {
+            throw new RagApiException("The API returned an invalid conversation history response.");
+        }
+
+        return response;
+    }
+
     public async Task<FeedbackResponse> SetFeedbackAsync(Guid conversationId, Guid messageId, FeedbackRating rating, CancellationToken cancellationToken = default)
     {
         if (conversationId == Guid.Empty || messageId == Guid.Empty || !Enum.IsDefined(rating))
