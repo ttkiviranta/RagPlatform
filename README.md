@@ -137,7 +137,7 @@ CI runs the unit and PostgreSQL test categories in separate workflows. Live Foun
 
 ### Blazor web frontend
 
-`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management and analytics pages are placeholders. The frontend keeps the current conversation in the interactive session and submits feedback using the IDs returned with each answer.
+`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management remains a placeholder. The frontend keeps the current conversation in the interactive session, submits feedback using the IDs returned with each answer, and shows aggregate feedback metrics on the Analytics page.
 
 For local development, start the API with its HTTPS profile, then start the web app in a separate terminal:
 
@@ -468,6 +468,7 @@ Users can rate an assistant answer as `Helpful` or `NotHelpful`. Feedback is sto
 ```text
 PUT /api/conversations/{conversationId}/messages/{messageId}/feedback
 GET /api/conversations/{conversationId}/messages/{messageId}/feedback
+GET /api/feedback/stats
 ```
 
 1. Call `POST /api/rag/query` and note the returned `conversationId` and assistant `messageId`.
@@ -479,9 +480,22 @@ GET /api/conversations/{conversationId}/messages/{messageId}/feedback
 
 The response contains `conversationId`, `messageId`, `rating`, `createdAtUtc` and `updatedAtUtc`. A second `PUT` replaces the rating. `GET` returns the stored rating.
 
+`GET /api/feedback/stats` returns aggregate counts from persisted feedback for the current authorized user:
+
+```json
+{
+  "helpful": 4,
+  "notHelpful": 1,
+  "totalRatings": 5,
+  "helpfulnessRatio": 0.8
+}
+```
+
+`helpfulnessRatio` is `helpful / totalRatings`. If no ratings exist, `helpful`, `notHelpful`, and `totalRatings` are all `0` and `helpfulnessRatio` is `0.0`.
+
 The `messageId` in the RAG response identifies the persisted assistant message and can be used directly with the feedback route. The response adds this field while retaining the existing `conversationId`, `answer`, `citations`, and optional `answerSource` fields.
 
-Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. There is no endpoint to remove feedback.
+Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Feedback stats are also owner-scoped and computed from persisted records. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. There is no endpoint to remove feedback.
 
 ## Roadmap
 

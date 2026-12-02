@@ -39,7 +39,20 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
         return response;
     }
 
-    private async Task<T> SendAsync<T>(HttpMethod method, string path, object payload, CancellationToken cancellationToken)
+    public async Task<FeedbackStatsResponse> GetFeedbackStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync<FeedbackStatsResponse>(HttpMethod.Get, "api/feedback/stats", payload: null, cancellationToken);
+        if (response.Helpful < 0 || response.NotHelpful < 0 || response.TotalRatings < 0 ||
+            response.TotalRatings != response.Helpful + response.NotHelpful ||
+            response.HelpfulnessRatio < 0d || response.HelpfulnessRatio > 1d)
+        {
+            throw new RagApiException("The API returned an invalid feedback stats response.");
+        }
+
+        return response;
+    }
+
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? payload, CancellationToken cancellationToken)
     {
         var token = await tokenProvider.GetAccessTokenAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(token))
@@ -49,7 +62,10 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
 
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        request.Content = JsonContent.Create(payload);
+        if (payload is not null)
+        {
+            request.Content = JsonContent.Create(payload);
+        }
         try
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);

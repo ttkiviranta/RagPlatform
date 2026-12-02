@@ -80,6 +80,46 @@ public sealed class WebRagApiClientTests
     }
 
     [TestMethod]
+    public async Task GetFeedbackStatsAsync_ReturnsAggregatedCounts()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(new
+        {
+            helpful = 4,
+            notHelpful = 1,
+            totalRatings = 5,
+            helpfulnessRatio = 0.8d
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var result = await client.GetFeedbackStatsAsync();
+
+        Assert.AreEqual(HttpMethod.Get, handler.Method);
+        Assert.AreEqual("/api/feedback/stats", handler.Uri!.AbsolutePath);
+        Assert.IsNull(handler.Body);
+        Assert.AreEqual(4, result.Helpful);
+        Assert.AreEqual(1, result.NotHelpful);
+        Assert.AreEqual(5, result.TotalRatings);
+        Assert.AreEqual(0.8d, result.HelpfulnessRatio);
+    }
+
+    [TestMethod]
+    public async Task GetFeedbackStatsAsync_InvalidStatsResponse_IsRejected()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(new
+        {
+            helpful = 4,
+            notHelpful = 1,
+            totalRatings = 1,
+            helpfulnessRatio = 4d
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var error = await Assert.ThrowsExactlyAsync<RagApiException>(() => client.GetFeedbackStatsAsync());
+
+        StringAssert.Contains(error.Message, "invalid feedback stats response");
+    }
+
+    [TestMethod]
     public async Task QueryAsync_WithoutToken_DoesNotSendRequest()
     {
         var handler = new RecordingHandler(_ => JsonResponse(new { }));

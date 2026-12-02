@@ -1,5 +1,125 @@
 @page "/analytics"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject RagApiClient Api
+@inject ManualApiAccessTokenProvider ManualToken
+@inject IWebHostEnvironment Environment
+@inject ApiConnectionInfo ApiConnection
 
 <PageTitle>Analytics - RagPlatform</PageTitle>
 <h1>Analytics</h1>
-<p>Analytics are not available in this first frontend increment.</p>
+<p>View aggregate helpfulness ratings for your assistant answers.</p>
+
+@if (ApiEndpoint.IsInsecureRemoteHttp(ApiConnection.BaseAddress))
+{
+    <p class="error" role="alert">Warning: the remote API connection uses HTTP. Bearer tokens, questions, answers and citations can be intercepted or modified. Use HTTPS for sensitive data.</p>
+}
+
+@if (Environment.IsDevelopment())
+{
+    <section class="panel" aria-labelledby="access-heading">
+        <h2 id="access-heading">API access</h2>
+        <p>For local development, provide a short-lived access token for the API. It stays in this server-side session and is not saved.</p>
+        <label for="token">Entra API access token</label>
+        <input id="token" type="password" autocomplete="off" @bind="tokenInput" disabled="@loading" />
+        <div class="actions">
+            <button type="button" @onclick="SetToken" disabled="@loading">Use token</button>
+            <button type="button" class="secondary" @onclick="ClearToken" disabled="@loading">Clear token</button>
+            <span>@(ManualToken.HasToken ? "Token set for this session." : "No token set.")</span>
+        </div>
+    </section>
+}
+
+<section class="panel" aria-labelledby="stats-heading">
+    <div class="actions">
+        <button type="button" @onclick="LoadAsync" disabled="@loading">@(loading ? "Loading..." : "Refresh")</button>
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="error" role="alert">@error</p>
+    }
+    else if (stats is null)
+    {
+        <p>No data loaded yet. Select <strong>Refresh</strong> to load analytics.</p>
+    }
+    else
+    {
+        <h2 id="stats-heading">Feedback summary</h2>
+        <dl>
+            <dt>Helpful</dt><dd>@stats.Helpful</dd>
+            <dt>Not Helpful</dt><dd>@stats.NotHelpful</dd>
+            <dt>Total ratings</dt><dd>@stats.TotalRatings</dd>
+            <dt>Helpfulness</dt><dd>@stats.HelpfulnessRatio.ToString("P1")</dd>
+        </dl>
+    }
+</section>
+
+@code {
+    private readonly CancellationTokenSource cancellation = new();
+    private string tokenInput = string.Empty;
+    private bool loading;
+    private string? error;
+    private FeedbackStatsResponse? stats;
+
+    private void SetToken()
+    {
+        if (string.IsNullOrWhiteSpace(tokenInput) || tokenInput.Trim().Any(char.IsWhiteSpace))
+        {
+            error = "Enter a valid access token without whitespace.";
+            return;
+        }
+
+        try
+        {
+            ManualToken.SetToken(tokenInput);
+            tokenInput = string.Empty;
+            error = null;
+        }
+        catch (ArgumentException)
+        {
+            tokenInput = string.Empty;
+            error = "Enter a valid API access token.";
+        }
+    }
+
+    private void ClearToken()
+    {
+        ManualToken.Clear();
+        tokenInput = string.Empty;
+        error = null;
+    }
+
+    private async Task LoadAsync()
+    {
+        if (loading)
+        {
+            return;
+        }
+
+        loading = true;
+        error = null;
+        try
+        {
+            stats = await Api.GetFeedbackStatsAsync(cancellation.Token);
+        }
+        catch (RagApiException ex)
+        {
+            stats = null;
+            error = ex.Message;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        cancellation.Cancel();
+        cancellation.Dispose();
+    }
+}

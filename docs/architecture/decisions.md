@@ -14,6 +14,7 @@ This file indexes cross-phase decisions documented in the repository. Phase-spec
 - Document access is owner-scoped, with tenant roles for elevated document management. Conversation access is strictly owner-only and does not inherit tenant-wide document permissions.
 - Authorization filters are enforced server-side. Q&A must only retrieve authorized chunks; a model prompt is not an authorization boundary.
 - Durable audit events are distinct from Application Insights/OpenTelemetry. Audit and telemetry omit document, prompt, message, and model-response content.
+- Feedback remains structured (`Helpful` / `NotHelpful`) and persisted per assistant message; aggregate feedback analytics are derived from those persisted records and exposed through an owner-scoped API endpoint.
 
 ## Foundry boundary
 
