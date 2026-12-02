@@ -147,7 +147,7 @@ dotnet run --project RagPlatform.Api --launch-profile https
 dotnet run --project RagPlatform.Web --launch-profile https
 ```
 
-Open the web app's HTTPS URL printed at startup. The default API origin is `https://localhost:7085`; set `Api__BaseUrl` for the web process if the API listens elsewhere. HTTPS origins are supported, as is HTTP only for loopback development. The API origin must not include a path, credentials, query, or fragment.
+Open the web app's HTTPS URL printed at startup. The default API origin is `https://localhost:7085`; set `Api__BaseUrl` for the web process if the API listens elsewhere. HTTPS origins and loopback HTTP origins are supported. Remote HTTP requires both the Development environment and the explicit `Api__AllowInsecureRemoteHttp=true` opt-in; it remains rejected in other environments. The API origin must not include a path, credentials, query, or fragment. See [Host-to-VM API access](#host-to-vm-api-access) for the risks and configuration.
 
 The API requires an Entra access token for its audience and an active authorized application user. In Development, paste a short-lived access token obtained through your approved authentication flow into Chat's **API access** field, then submit a question. The token is kept in server-side interactive session memory, not persisted; refreshing or leaving the session may require entering it again. The API's Foundry credential is separate from the caller's token. Do not put tokens in configuration, logs, screenshots, source control, or shared shell history.
 
@@ -255,7 +255,18 @@ dotnet run --project RagPlatform.Api --no-launch-profile
 
 From the host, use the VM's reachable IP in `Test-NetConnection -ComputerName VM_IP -Port 5172` and inspect the listener and narrowly scoped VM firewall rules if the connection fails. `0.0.0.0` listens on all VM interfaces; it is not the address clients should use. Restrict the listener and network access to the trusted test environment and stop it after diagnosis. The HTTP Swagger endpoint can confirm reachability, but do **not** send bearer tokens, prompts, documents, or other sensitive data over this connection. Swagger availability is also not proof of API authorization or a working RAG query.
 
-The current Blazor app runs its API client on the web server, not in the host browser. Its `Api:BaseUrl` permits remote HTTPS origins or loopback HTTP only; it rejects `http://VM_IP:5172`. For the host web app to call a remote VM API, configure a reachable HTTPS API origin with a certificate trusted by the web host and valid for that hostname, and set `Api__BaseUrl` for the web process. The default `https://localhost:7085` points to the web host itself, not the VM. The frontend's manual token entry remains Development-only and is not production authentication.
+The Blazor API client runs on the web server, not in the host browser. Prefer a reachable HTTPS API origin with a certificate trusted by the web host and valid for that hostname. The default `https://localhost:7085` points to the web host itself, not the VM.
+
+For temporary development connectivity testing only, a developer can explicitly enable a remote HTTP origin in the web process (replace the example address with the VM's reachable IP):
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT="Development"
+$env:Api__BaseUrl="http://172.18.6.42:5172"
+$env:Api__AllowInsecureRemoteHttp="true"
+dotnet run --project RagPlatform.Web --no-launch-profile
+```
+
+This opt-in defaults to false and cannot enable remote HTTP outside Development. Startup and Chat display warnings while it is active. **HTTP exposes bearer tokens, prompts, answers, and document excerpts to interception and modification**, even on a private or Hyper-V network. Do not send credentials or sensitive data over HTTP; use HTTPS for authenticated RAG queries. Remove the environment variables after the test, stop the temporary VM listener, and restore the usual configuration. The frontend's manual token entry remains Development-only and is not production authentication.
 
 ## Testing and CI
 
@@ -263,7 +274,7 @@ The current Blazor app runs its API client on the web server, not in the host br
 
 - Configured in GitHub Actions for pushes to `main` and pull requests targeting `main`.
 - Category: `Unit`
-- Current discovered count: 177 tests; the latest local run passed all 177.
+- Current discovered count: 198 tests; the latest local run passed all 198.
 
 ```bash
 dotnet test --filter "TestCategory=Unit"
@@ -295,10 +306,10 @@ dotnet test --filter "TestCategory=PostgreSql"
 ### Current Status
 
 - ✅ GitHub Actions workflows are configured to run the Unit and PostgreSql categories on pushes to `main` and pull requests targeting `main`.
-- ✅ Unit tests: 177 discovered; latest local run 177/177 passed.
+- ✅ Unit tests: 198 discovered; latest local run 198/198 passed.
 - PostgreSql tests: 84 discovered; this local verification did not run against PostgreSQL because `RAGPLATFORM_TEST_POSTGRES_CONNECTION` was unset. The workflow provisions PostgreSQL/pgvector and applies migrations before running this category.
 - ✅ The PostgreSQL CI workflow is configured to apply EF Core migrations and run integration tests against pgvector.
-- Current test inventory: 270 discovered tests: 177 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 261 of these tests.
+- Current test inventory: 291 discovered tests: 198 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 282 of these tests.
 
 #### Historical baseline
 

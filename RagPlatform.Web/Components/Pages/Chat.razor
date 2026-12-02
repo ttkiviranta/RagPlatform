@@ -4,10 +4,16 @@
 @inject RagApiClient Api
 @inject ManualApiAccessTokenProvider ManualToken
 @inject IWebHostEnvironment Environment
+@inject ApiConnectionInfo ApiConnection
 
 <PageTitle>Chat - RagPlatform</PageTitle>
 <h1>Chat</h1>
 <p>Ask a question about your accessible documents. Answers may contain citations or an explicitly attributed model-knowledge source.</p>
+
+@if (ApiEndpoint.IsInsecureRemoteHttp(ApiConnection.BaseAddress))
+{
+    <p class="error" role="alert">Warning: the remote API connection uses HTTP. Bearer tokens, questions, answers and citations can be intercepted or modified. Use HTTPS for sensitive data.</p>
+}
 
 @if (Environment.IsDevelopment())
 {
