@@ -37,6 +37,46 @@ The proposal recommends this future sequence, subject to project-owner approval:
 
 This is a proposal, not an approved implementation commitment. Phase 12/13 acceptance remains pending and is a prerequisite to implementation and enablement.
 
+## Current delivery status
+
+### Completed
+
+- RAG chat
+- Feedback collection
+- Assistant MessageId support
+- Blazor Web UI
+- Hyper-V validation workflow
+- Feedback Analytics
+- Chat History
+- Conversation Sidebar
+- Conversation Switching
+- Auto-scroll to latest message
+- Enter-to-send
+- Shift+Enter newline
+- Chat UX polish
+
+### In Progress
+
+- Microsoft Entra ID Login
+
+### Planned
+
+- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state
+- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 3: Remove manual token workflow
+- Phase 4 (optional): `access_as_user` scope enforcement
+
+### Future Roadmap
+
+- Documents page
+- Admin conversation management
+- User management
+- Streaming responses
+- Response streaming (token-by-token output)
+- Expanded analytics and reporting
+
+For the primary, actively maintained roadmap summary, see the [root README](../README.md) and [consolidated phase status report](reports/phase-status.md).
+
 ## Cross-cutting archive
 
 - [Architecture decisions](architecture/decisions.md)

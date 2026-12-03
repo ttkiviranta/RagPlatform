@@ -11,6 +11,7 @@ This file indexes cross-phase decisions documented in the repository. Phase-spec
 ## Identity, authorization, and audit
 
 - Microsoft Entra ID authenticates API clients; local application users, roles, ownership, and tenant boundaries authorize resources.
+- Current delivery focus is web-side Entra sign-in and delegated API token acquisition. Manual development token entry in the web UI is a temporary workflow pending completion of that implementation.
 - Document access is owner-scoped, with tenant roles for elevated document management. Conversation access is strictly owner-only and does not inherit tenant-wide document permissions.
 - Authorization filters are enforced server-side. Q&A must only retrieve authorized chunks; a model prompt is not an authorization boundary.
 - Durable audit events are distinct from Application Insights/OpenTelemetry. Audit and telemetry omit document, prompt, message, and model-response content.

@@ -4,14 +4,34 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 
 ## Current Development Status
 
-- ✅ **Phases 1–11 completed and validated.** Validation depth and archived evidence vary by phase; see the [phase archive](docs/README.md).
-- ✅ **Phase 12 implemented and documented.**
-- ✅ **Phase 12 functional validation:** PDF ingestion, Service Bus processing, PostgreSQL/pgvector integration, Foundry embeddings, vector retrieval, full-text retrieval, hybrid retrieval, and semantic retrieval have been validated against the evaluation corpus.
-- ⚠️ **Phase 12 rollout acceptance pending.** The functional results do not establish all failure, recovery, isolation, and operational gates. The import worker remains disabled by default and outside approved validation environments until rollout gates pass.
-- ✅ **Phase 13 implemented and documented.**
-- ⚠️ **Phase 13 acceptance validation pending.** Database, live Foundry, quality/security, performance/cost, retention, and rollout evidence remain open.
+### Completed
 
-Phase 11 validation refers to the documented Azure AI Foundry inference integration; it does not imply Phase 12 or Phase 13 rollout acceptance.
+- RAG chat
+- Feedback collection
+- Assistant MessageId support
+- Blazor Web UI
+- Hyper-V validation workflow
+- Feedback Analytics
+- Chat History
+- Conversation Sidebar
+- Conversation Switching
+- Auto-scroll to latest message
+- Enter-to-send
+- Shift+Enter newline
+- Chat UX polish
+
+### In Progress
+
+- Microsoft Entra ID Login
+
+### Planned
+
+- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state
+- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 3: Remove manual token workflow
+- Phase 4 (optional): `access_as_user` scope enforcement
+
+Phase validation and rollout acceptance are tracked separately in the [combined Phase 12–13 validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
 Current capabilities include:
 
@@ -505,43 +525,42 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 
 ### Completed
 
-- Vector Search (pgvector)
-- PostgreSQL Full-Text Search
-- FullTextSearchService
-- HybridSearchService
-- Full-text and hybrid search APIs
-- Reciprocal Rank Fusion (RRF)
-- RAG retrieval backed by Hybrid Search (optional; vector remains the default)
-- Document Ingestion Pipeline
-- Semantic Search
-- Citations
-- Conversation History
-- PostgreSQL Integration Testing
-- GitHub Actions CI/CD
-- Document tags and all-tags retrieval filtering
-- Optional Foundry reranking for hybrid RAG
+- RAG chat
+- Feedback collection
+- Assistant MessageId support
+- Blazor Web UI
+- Hyper-V validation workflow
+- Feedback Analytics
+- Chat History
+- Conversation Sidebar
+- Conversation Switching
+- Auto-scroll to latest message
+- Enter-to-send
+- Shift+Enter newline
+- Chat UX polish
+
+### In Progress
+
+- Microsoft Entra ID Login
 
 ### Planned
 
-- Search quality evaluation
-- Additional retrieval strategies
+- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state
+- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 3: Remove manual token workflow
+- Phase 4 (optional): `access_as_user` scope enforcement
+
+### Future Roadmap
+
+- Documents page
+- Admin conversation management
+- User management
+- Streaming responses
+- Response streaming (token-by-token output)
+- Expanded analytics and reporting
 
 ## Next steps
 
-Document-tag retrieval filtering does not change Phase 12 or Phase 13 acceptance status.
+Complete Entra ID login phases 1–3, validate delegated token acquisition end-to-end for `RagPlatform.Api`, and remove the manual token entry workflow from the web UI. After those phases, evaluate optional `access_as_user` scope enforcement as a hardening step.
 
-Complete and record the remaining Phase 12 recovery, isolation, evidence, and operational rollout gates, then complete Phase 13 database, live Foundry, answer-quality, security, and operational acceptance. The previously identified Phase 14–17 themes (Copilot Studio integration, GraphRAG, administration, and AI engineering/operations) remain roadmap items rather than current implementation scope; the proposed sequencing below is not yet approved.
-
-### Proposed roadmap alignment (not yet approved)
-
-The [Phase 14 proposal](docs/phases/phase14/proposal.md) recommends dedicating Phase 14 to **Adaptive Retrieval and Fallback Strategy**: scoped File First retrieval, corpus-wide Vector RAG, and policy-controlled Model Knowledge/Web Search fallback with explicit provenance. This is a proposed re-sequencing, not an approved change to project scope or implementation status.
-
-To preserve every concept in the earlier roadmap while adding this capability, the proposed sequence is:
-
-- **Phase 14 — Adaptive Retrieval and Fallback Strategy**
-- **Phase 15 — Copilot Studio Integration** (moved from the earlier Phase 14 position)
-- **Phase 16 — GraphRAG**
-- **Phase 17 — Administration**
-- **Phase 18 — AI Engineering and Operations**
-
-This proposal adds Phase 18 rather than dropping or combining the previously listed roadmap themes. Phase 12/13 acceptance remains the prerequisite to implementation and enablement. See the [documentation index](docs/README.md) for the proposal and its roadmap status.
+Phase 12/13 acceptance and rollout evidence remain tracked in the validation documentation and are not changed by the current Entra roadmap focus.
