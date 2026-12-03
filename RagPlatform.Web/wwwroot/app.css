@@ -66,12 +66,178 @@ dt { font-weight: 600; margin-top: .7rem; }
 dd { margin: .2rem 0; overflow-wrap: anywhere; }
 .citations { padding-left: 1.5rem; }
 .citations li { margin-bottom: 1rem; overflow-wrap: anywhere; }
-.timeline { display: grid; gap: .9rem; }
-.timeline-message { border: 1px solid #d5deea; border-radius: .4rem; padding: 1rem; }
-.timeline-message.user { background: #f8fbff; border-color: #b7cde8; }
-.timeline-message.assistant { background: #f7fbf6; border-color: #bfd9bf; }
-.timeline-message h3 { margin-top: 0; margin-bottom: .5rem; }
-.timeline-message h4 { margin: 1rem 0 .4rem 0; }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+.chat-experience {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+.chat-conversation-sidebar {
+    padding: 1rem;
+    position: sticky;
+    top: 1rem;
+}
+.chat-new-conversation {
+    width: 100%;
+}
+.chat-active-indicator {
+    margin: 1rem 0;
+    color: #35506f;
+}
+.chat-sidebar-section {
+    margin-top: 1rem;
+}
+.chat-sidebar-section h2 {
+    font-size: 1rem;
+    margin: 0 0 .6rem 0;
+}
+.chat-sidebar-nav,
+.chat-conversation-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: .45rem;
+}
+.chat-sidebar-nav li {
+    background: #f6f9fd;
+    border: 1px solid #d9e3f0;
+    border-radius: .35rem;
+    padding: .5rem .65rem;
+    color: #3a5675;
+}
+.chat-sidebar-nav li.active {
+    background: #e8f1ff;
+    border-color: #bfd4f3;
+    font-weight: 600;
+}
+.chat-sidebar-nav li span {
+    font-size: .75rem;
+    margin-left: .35rem;
+    color: #637892;
+}
+.chat-conversation-item {
+    width: 100%;
+    text-align: left;
+    border-radius: .45rem;
+    background: #f6f9fd;
+    border: 1px solid #d9e3f0;
+    color: #163f6c;
+    padding: .6rem .7rem;
+    display: grid;
+    gap: .25rem;
+}
+.chat-conversation-item.selected,
+.chat-conversation-item:hover {
+    border-color: #8db4eb;
+    background: #eaf3ff;
+}
+.chat-conversation-title {
+    display: block;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.chat-conversation-updated {
+    display: block;
+    font-size: .75rem;
+    color: #52657e;
+}
+.chat-thread-panel {
+    min-height: 70vh;
+    display: grid;
+    gap: 1rem;
+}
+.chat-thread {
+    display: grid;
+    gap: .9rem;
+}
+.chat-empty-state {
+    background: #f8fbff;
+    border: 1px dashed #bfd4f3;
+    border-radius: .5rem;
+    padding: 1.2rem;
+    color: #36506f;
+}
+.chat-empty-state h3 {
+    margin: 0 0 .45rem 0;
+}
+.chat-bubble-row {
+    display: flex;
+}
+.chat-bubble-row.user {
+    justify-content: flex-end;
+}
+.chat-bubble-row.assistant {
+    justify-content: flex-start;
+}
+.chat-bubble {
+    max-width: min(76ch, 92%);
+    padding: .9rem 1rem;
+    border-radius: .85rem;
+    border: 1px solid #d6dfeb;
+}
+.chat-bubble.user {
+    background: #25578f;
+    color: #ffffff;
+    border-color: #25578f;
+    border-top-right-radius: .25rem;
+}
+.chat-bubble.assistant {
+    background: #ffffff;
+    border-color: #b7cde8;
+    border-top-left-radius: .25rem;
+    box-shadow: 0 1px 2px rgba(20, 42, 71, .05);
+}
+.chat-bubble-header {
+    font-size: .8rem;
+    font-weight: 700;
+    margin-bottom: .45rem;
+    opacity: .8;
+}
+.chat-bubble.user .chat-bubble-header {
+    color: #d7e8ff;
+}
+.chat-bubble.user .answer-text {
+    color: #fff;
+}
+.chat-feedback-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .8rem;
+}
+.chat-feedback-status {
+    margin-top: .45rem;
+    color: #2f5c2f;
+}
+.chat-details {
+    margin-top: .85rem;
+    background: #f5f8fc;
+    border: 1px solid #d5deea;
+    border-radius: .4rem;
+    padding: .45rem .6rem;
+}
+.chat-details summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.chat-details dl {
+    margin-top: .5rem;
+}
+.chat-composer {
+    border-top: 1px solid #d5deea;
+    padding-top: 1rem;
+}
 #blazor-error-ui { display: none; background: #ffeded; bottom: 0; position: fixed; width: 100%; padding: 1rem; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 1rem; }
 @media (max-width: 700px) {
@@ -80,4 +246,6 @@ dd { margin: .2rem 0; overflow-wrap: anywhere; }
     .brand { margin-bottom: .75rem; }
     .sidebar nav { flex-direction: row; flex-wrap: wrap; }
     .top-header, .content { padding: 1rem; }
+    .chat-experience { grid-template-columns: 1fr; }
+    .chat-conversation-sidebar { position: static; }
 }

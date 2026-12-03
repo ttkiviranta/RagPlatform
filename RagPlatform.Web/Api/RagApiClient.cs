@@ -9,6 +9,20 @@ namespace RagPlatform.Web.Api;
 
 public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider tokenProvider)
 {
+    public async Task<IReadOnlyList<ConversationSummaryResponse>> GetConversationsAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync<List<ConversationSummaryResponse>>(HttpMethod.Get, "api/conversations", payload: null, cancellationToken);
+        if (response.Any(conversation =>
+                conversation.Id == Guid.Empty
+                || conversation.Title is null
+                || conversation.UpdatedAtUtc < conversation.CreatedAtUtc))
+        {
+            throw new RagApiException("The API returned an invalid conversations response.");
+        }
+
+        return response;
+    }
+
     public async Task<RagQueryResponse> QueryAsync(RagQueryRequest request, CancellationToken cancellationToken = default)
     {
         var response = await SendAsync<RagQueryResponse>(HttpMethod.Post, "api/rag/query", request, cancellationToken);

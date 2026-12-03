@@ -137,7 +137,9 @@ CI runs the unit and PostgreSQL test categories in separate workflows. Live Foun
 
 ### Blazor web frontend
 
-`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management remains a placeholder. The frontend keeps the current conversation in the interactive session, submits feedback using the IDs returned with each answer, shows the active conversation as a user/assistant timeline loaded from `GET /api/conversations/{conversationId}/messages`, and shows aggregate feedback metrics on the Analytics page.
+`RagPlatform.Web` is a Blazor Web App with interactive server-side chat. It calls the existing API; document management remains a placeholder. The chat experience uses a conversation sidebar (`GET /api/conversations`) with active-thread switching and a chat-style message view loaded from `GET /api/conversations/{conversationId}/messages`, keeps the current conversation in the interactive session, submits feedback inline on assistant messages, and shows aggregate feedback metrics on the Analytics page.
+
+In the chat composer, `Enter` sends the message and `Shift+Enter` inserts a newline. After a response arrives or a conversation is switched, the thread view automatically scrolls to the latest message.
 
 For local development, start the API with its HTTPS profile, then start the web app in a separate terminal:
 
@@ -274,7 +276,7 @@ This opt-in defaults to false and cannot enable remote HTTP outside Development.
 
 - Configured in GitHub Actions for pushes to `main` and pull requests targeting `main`.
 - Category: `Unit`
-- Current discovered count: 198 tests; the latest local run passed all 198.
+- Current discovered count: 212 tests; the latest local run passed all 212.
 
 ```bash
 dotnet test --filter "TestCategory=Unit"
@@ -306,10 +308,10 @@ dotnet test --filter "TestCategory=PostgreSql"
 ### Current Status
 
 - ✅ GitHub Actions workflows are configured to run the Unit and PostgreSql categories on pushes to `main` and pull requests targeting `main`.
-- ✅ Unit tests: 198 discovered; latest local run 198/198 passed.
+- ✅ Unit tests: 212 discovered; latest local run 212/212 passed.
 - PostgreSql tests: 84 discovered; this local verification did not run against PostgreSQL because `RAGPLATFORM_TEST_POSTGRES_CONNECTION` was unset. The workflow provisions PostgreSQL/pgvector and applies migrations before running this category.
 - ✅ The PostgreSQL CI workflow is configured to apply EF Core migrations and run integration tests against pgvector.
-- Current test inventory: 291 discovered tests: 198 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 282 of these tests.
+- Current test inventory: 305 discovered tests: 212 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 296 of these tests.
 
 #### Historical baseline
 
@@ -497,7 +499,7 @@ The `messageId` in the RAG response identifies the persisted assistant message a
 
 Rules: `rating` is required and must be `Helpful` or `NotHelpful` (otherwise `400`). Only assistant messages can be rated (`400` for user messages). Only the conversation owner within the same tenant can rate or read feedback; unknown, foreign or cross-tenant messages return `404`. Feedback stats are also owner-scoped and computed from persisted records. Submissions are written to the audit log as `MessageFeedbackSubmitted`, and no free-text comment is stored. There is no endpoint to remove feedback.
 
-The Chat page refreshes its visible timeline by calling `GET /api/conversations/{conversationId}/messages` after each successful `POST /api/rag/query`. Messages are shown in chronological order. Assistant entries display answer source when available, citations, and feedback controls; user entries show the submitted question content.
+The Chat page refreshes its visible timeline by calling `GET /api/conversations/{conversationId}/messages` after each successful `POST /api/rag/query`, and when switching conversations from the sidebar list loaded via `GET /api/conversations`. Messages are shown in chronological order. Assistant entries display answer source when available, citations, and feedback controls; user entries show the submitted question content.
 
 ## Roadmap
 

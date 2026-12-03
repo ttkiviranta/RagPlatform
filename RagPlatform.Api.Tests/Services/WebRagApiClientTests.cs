@@ -120,6 +120,58 @@ public sealed class WebRagApiClientTests
     }
 
     [TestMethod]
+    public async Task GetConversationsAsync_ReturnsRecentConversations()
+    {
+        var firstId = Guid.Parse("40000000-0000-0000-0000-000000000001");
+        var secondId = Guid.Parse("40000000-0000-0000-0000-000000000002");
+        var handler = new RecordingHandler(_ => JsonResponse(new[]
+        {
+            new
+            {
+                id = firstId,
+                title = "Finland capital question",
+                createdAtUtc = DateTime.UtcNow.AddMinutes(-10),
+                updatedAtUtc = DateTime.UtcNow.AddMinutes(-1)
+            },
+            new
+            {
+                id = secondId,
+                title = "Sweden capital follow-up",
+                createdAtUtc = DateTime.UtcNow.AddMinutes(-8),
+                updatedAtUtc = DateTime.UtcNow
+            }
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var result = await client.GetConversationsAsync();
+
+        Assert.AreEqual(HttpMethod.Get, handler.Method);
+        Assert.AreEqual("/api/conversations", handler.Uri!.AbsolutePath);
+        Assert.AreEqual(2, result.Count);
+        Assert.AreEqual("Finland capital question", result[0].Title);
+    }
+
+    [TestMethod]
+    public async Task GetConversationsAsync_InvalidConversationData_IsRejected()
+    {
+        var handler = new RecordingHandler(_ => JsonResponse(new[]
+        {
+            new
+            {
+                id = Guid.Empty,
+                title = "Bad",
+                createdAtUtc = DateTime.UtcNow,
+                updatedAtUtc = DateTime.UtcNow
+            }
+        }));
+        var client = CreateClient(handler, "user-token");
+
+        var error = await Assert.ThrowsExactlyAsync<RagApiException>(() => client.GetConversationsAsync());
+
+        StringAssert.Contains(error.Message, "invalid conversations response");
+    }
+
+    [TestMethod]
     public async Task GetConversationMessagesAsync_ReturnsChronologicalConversationHistory()
     {
         var userMessageId = Guid.Parse("30000000-0000-0000-0000-000000000001");
