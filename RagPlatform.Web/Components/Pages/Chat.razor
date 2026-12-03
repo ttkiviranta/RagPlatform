@@ -8,8 +8,9 @@
 @inject IJSRuntime JS
 
 <PageTitle>Chat - RagPlatform</PageTitle>
+<div class="chat-page">
 <h1>Chat</h1>
-<p>Ask questions and continue prior conversations from the sidebar.</p>
+<p>Continue previous threads or start a new conversation.</p>
 
 @if (ApiEndpoint.IsInsecureRemoteHttp(ApiConnection.BaseAddress))
 {
@@ -49,15 +50,6 @@ else
             <strong>@GetActiveConversationTitle()</strong>
         </p>
 
-        <section class="chat-sidebar-section" aria-labelledby="workspace-heading">
-            <h2 id="workspace-heading">Workspace</h2>
-            <ul class="chat-sidebar-nav">
-                <li class="active">My Conversations</li>
-                <li>Administration <span>Coming soon</span></li>
-                <li>Users <span>Coming soon</span></li>
-            </ul>
-        </section>
-
         <section class="chat-sidebar-section" aria-labelledby="recent-heading">
             <h2 id="recent-heading">Recent conversations</h2>
             @if (conversationsLoading)
@@ -88,6 +80,14 @@ else
                 </ul>
             }
         </section>
+
+        <details class="chat-future-areas">
+            <summary>Future workspace areas</summary>
+            <ul class="chat-sidebar-nav-muted">
+                <li>Administration <span>Coming soon</span></li>
+                <li>Users <span>Coming soon</span></li>
+            </ul>
+        </details>
     </aside>
 
     <section class="chat-thread-panel panel" aria-labelledby="thread-heading">
@@ -184,6 +184,7 @@ else
             </div>
         </form>
     </section>
+</div>
 </div>
 
 @code {
@@ -481,8 +482,41 @@ else
         return singleLine[..(maxLength - 1)].TrimEnd() + "…";
     }
 
-    private static string FormatUpdatedAt(DateTime updatedAtUtc) =>
-        updatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+    private static string FormatUpdatedAt(DateTime updatedAtUtc)
+    {
+        var elapsed = DateTime.UtcNow - updatedAtUtc;
+        if (elapsed < TimeSpan.Zero)
+        {
+            elapsed = TimeSpan.Zero;
+        }
+
+        if (elapsed < TimeSpan.FromMinutes(1))
+        {
+            return "Just now";
+        }
+
+        if (elapsed < TimeSpan.FromHours(1))
+        {
+            var minutes = (int)Math.Floor(elapsed.TotalMinutes);
+            return minutes == 1 ? "1 minute ago" : $"{minutes} minutes ago";
+        }
+
+        if (elapsed < TimeSpan.FromHours(24))
+        {
+            var hours = (int)Math.Floor(elapsed.TotalHours);
+            return hours == 1 ? "1 hour ago" : $"{hours} hours ago";
+        }
+
+        if (elapsed < TimeSpan.FromHours(48))
+        {
+            return "Yesterday";
+        }
+
+        var days = (int)Math.Floor(elapsed.TotalDays);
+        return days < 7
+            ? $"{days} days ago"
+            : updatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd");
+    }
 
     private static string FormatCreatedAt(DateTime createdAtUtc) =>
         createdAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
