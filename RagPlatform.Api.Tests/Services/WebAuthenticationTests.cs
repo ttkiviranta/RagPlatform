@@ -45,24 +45,32 @@ public sealed class WebAuthenticationTests
     [TestMethod]
     public async Task AnonymousChat_ShowsSignInAndManualTokenWorkflow()
     {
-        using var factory = CreateFactory();
+        using var factory = CreateUnconfiguredFactory();
         using var client = CreateClient(factory);
 
         var html = await client.GetStringAsync("/chat");
 
-        StringAssert.Contains(html, "authentication/signin");
-        StringAssert.Contains(html, "Sign In");
+        StringAssert.Contains(html, "Sign-in not configured");
         StringAssert.Contains(html, "Entra API access token");
+        Assert.IsFalse(html.Contains("authentication/signin", StringComparison.Ordinal));
         Assert.IsFalse(html.Contains("authentication/signout", StringComparison.Ordinal));
     }
 
-    [TestMethod]
-    public async Task SignIn_ChallengesWithAuthorizationCodeFlow()
+    [DataTestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task SignIn_ChallengesWithAuthorizationCodeFlow(bool configured)
     {
-        using var factory = CreateFactory();
+        using var factory = configured ? CreateFactory() : CreateUnconfiguredFactory();
         using var client = CreateClient(factory);
 
         using var response = await client.GetAsync("/authentication/signin");
+
+        if (!configured)
+        {
+            Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            return;
+        }
 
         Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
         var location = response.Headers.Location!.ToString();
@@ -138,6 +146,18 @@ public sealed class WebAuthenticationTests
                             EndSessionEndpoint = "https://login.example.test/logout",
                             Issuer = "https://login.example.test/"
                         });
+                }));
+        });
+
+    private static WebApplicationFactory<ApiConnectionInfo> CreateUnconfiguredFactory() =>
+        new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["AzureAd:TenantId"] = "",
+                    ["AzureAd:ClientId"] = ""
                 }));
         });
 

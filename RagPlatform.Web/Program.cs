@@ -31,7 +31,7 @@ public static class Program
         }
         builder.Services.AddAuthorization();
         builder.Services.AddCascadingAuthenticationState();
-        builder.Services.AddControllers();
+        builder.Services.AddControllersWithViews();
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
         builder.Services.AddScoped<ManualApiAccessTokenProvider>();
