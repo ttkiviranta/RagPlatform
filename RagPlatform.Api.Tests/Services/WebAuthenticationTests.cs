@@ -129,6 +129,9 @@ public sealed class WebAuthenticationTests
         new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("AzureAd:TenantId", "11111111-1111-1111-1111-111111111111");
+            builder.UseSetting("AzureAd:ClientId", "22222222-2222-2222-2222-222222222222");
+            builder.UseSetting("AzureAd:ClientSecret", "test-only-secret");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
@@ -153,6 +156,8 @@ public sealed class WebAuthenticationTests
         new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("AzureAd:TenantId", "");
+            builder.UseSetting("AzureAd:ClientId", "");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
