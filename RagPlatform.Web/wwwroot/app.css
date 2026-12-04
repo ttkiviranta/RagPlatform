@@ -47,8 +47,11 @@ a { color: #174e90; }
 .sidebar nav a { color: #e4ecf7; text-decoration: none; padding: .55rem .65rem; border-radius: .35rem; font-size: .92rem; }
 .sidebar nav a.active, .sidebar nav a:hover { background: #294d77; }
 .main-area { flex: 1; min-width: 0; }
-.top-header { background: white; border-bottom: 1px solid #d5deea; padding: 1rem 2rem; font-weight: 700; }
+.top-header { background: white; border-bottom: 1px solid #d5deea; padding: 1rem 2rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .top-header span { font-weight: 400; color: #52657e; margin-left: .5rem; }
+.account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.account-actions span { overflow-wrap: anywhere; }
+.account-actions form { margin: 0; }
 .content { max-width: 1280px; padding: 1.5rem 2rem; }
 .panel { background: white; padding: 1.25rem; border: 1px solid #d5deea; border-radius: .5rem; margin: 1rem 0; }
 h1, h2, h3 { line-height: 1.25; }

@@ -26,7 +26,7 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 
 ### Planned
 
-- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state
+- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
 - Phase 2: Delegated token acquisition for `RagPlatform.Api`
 - Phase 3: Remove manual token workflow
 - Phase 4 (optional): `access_as_user` scope enforcement
@@ -40,7 +40,7 @@ Current capabilities include:
 - PostgreSQL/pgvector storage, vector similarity retrieval, full-text retrieval, and Reciprocal Rank Fusion hybrid retrieval
 - RAG question answering through Azure AI Foundry
 - Server-validated citations and owner/tenant-scoped conversation history
-- Microsoft Entra ID authentication, application authorization, and durable audit events
+- Microsoft Entra ID API authentication, application authorization, and durable audit events
 - Application Insights/OpenTelemetry instrumentation and RAG/import telemetry
 
 Implementation completion does not imply production readiness. See the [combined Phase 12–13 validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md) for the remaining gates and recommended execution order.
@@ -173,7 +173,43 @@ Open the web app's HTTPS URL printed at startup. The default API origin is `http
 
 The API requires an Entra access token for its audience and an active authorized application user. In Development, paste a short-lived access token obtained through your approved authentication flow into Chat's **API access** field, then submit a question. The token is kept in server-side interactive session memory, not persisted; refreshing or leaving the session may require entering it again. The API's Foundry credential is separate from the caller's token. Do not put tokens in configuration, logs, screenshots, source control, or shared shell history.
 
-**Security limitation:** frontend sign-in and user authentication are not implemented. The manual token entry is available only in Development and is intended for a trusted local machine over HTTPS. Do not expose this development app to an untrusted network or use it for production; add frontend authentication, per-user delegated token acquisition, and appropriate hosting protections first. `IApiAccessTokenProvider` is the extension point for a future Entra integration.
+#### Web sign-in (phase 1)
+
+The web app supports Entra sign-in with a server-side authentication cookie. Sign-in is optional and does not change access to pages or API authorization. Phase 1 does **not** acquire an API token: the Development-only manual token remains necessary for API calls, is not tied to the signed-in web identity, and must be cleared or replaced when changing users. Do not expose this development workflow to an untrusted network or use it for production. `IApiAccessTokenProvider` remains the extension point for delegated token acquisition.
+
+In Microsoft Entra ID, use a separate single-tenant **Web** app registration for `RagPlatform.Web`. Under **Authentication**, register the actual HTTPS sign-in callback and sign-out callback; for the checked-in web HTTPS profile these are `https://localhost:7133/signin-oidc` and `https://localhost:7133/signout-callback-oidc`. Add the corresponding URIs for each deployment origin. Leave implicit grant options disabled. Create a confidential-client credential under **Certificates & secrets**. No API permission or API registration change is required for phase 1.
+
+Configure the web registration's tenant ID and client ID, and supply its client secret using User Secrets for local development:
+
+```powershell
+dotnet user-secrets set "AzureAd:TenantId" "<tenant-id>" --project RagPlatform.Web
+dotnet user-secrets set "AzureAd:ClientId" "<web-client-id>" --project RagPlatform.Web
+$secret = Read-Host "Web client secret" -AsSecureString
+$value = [System.Net.NetworkCredential]::new("", $secret).Password
+dotnet user-secrets set "AzureAd:ClientSecret" "$value" --project RagPlatform.Web
+Remove-Variable secret, value
+```
+
+Use a managed secret store for deployed credentials. Never commit secrets. If the tenant ID or client ID is missing, the existing anonymous workflow remains available and the header reports that sign-in is not configured. Restart the web app after changing configuration.
+
+To validate, start the web app on its HTTPS profile, select **Sign In**, authenticate, and verify that the header displays the signed-in user. Refresh and navigate between pages to check the cookie-backed state. Select **Sign Out** and verify that the header returns to **Sign In**. Test the existing manual-token chat and Analytics workflows separately; web sign-in alone does not grant API access. A full live Entra sign-in requires a configured registration and credential.
+
+### Developer Tools
+
+The repository includes lightweight PowerShell helpers under `tools/` for local setup and troubleshooting:
+
+- `tools/decode-jwt-claims.ps1`  
+  Prompts for a JWT access token and prints selected claims (`aud`, `iss`, `ver`, `scp`, `tid`, `oid`) for local inspection.
+- `tools/set-web-dev-env.ps1`  
+  Sets `ASPNETCORE_ENVIRONMENT=Development` and `Api__AllowInsecureRemoteHttp=true` for the current shell session.
+- `tools/set-api-dev-env.ps1`  
+  Sets `ASPNETCORE_ENVIRONMENT=Development` for the current shell session.
+- `tools/show-env.ps1`  
+  Displays environment variables whose names start with `ASPNETCORE`, `Api`, or `AzureAd`.
+- `tools/clear-dev-env.ps1`  
+  Clears environment variables in the current shell session whose names start with `ASPNETCORE`, `Api`, or `AzureAd`.
+
+These scripts are intentionally generic and avoid machine-specific IP configuration.
 
 ### Development environment isolation
 

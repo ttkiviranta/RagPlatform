@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Identity.Web;
 using RagPlatform.Web.Api;
 using RagPlatform.Web.Authentication;
 using RagPlatform.Web.Components;
@@ -10,6 +13,25 @@ public static class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        var signInConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:TenantId"])
+            && !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]);
+        builder.Services.AddSingleton(new WebSignInSettings(signInConfigured));
+        var authentication = builder.Services.AddAuthentication(options =>
+        {
+            options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+        });
+        if (signInConfigured)
+        {
+            authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+        }
+        else
+        {
+            authentication.AddCookie();
+        }
+        builder.Services.AddAuthorization();
+        builder.Services.AddCascadingAuthenticationState();
+        builder.Services.AddControllers();
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
         builder.Services.AddScoped<ManualApiAccessTokenProvider>();
@@ -30,6 +52,10 @@ public static class Program
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         var app = builder.Build();
+        if (!signInConfigured)
+        {
+            app.Logger.LogWarning("Web sign-in is unavailable: configure AzureAd:TenantId and AzureAd:ClientId.");
+        }
         var apiBaseAddress = app.Services.GetRequiredService<ApiConnectionInfo>().BaseAddress;
         if (ApiEndpoint.IsInsecureRemoteHttp(apiBaseAddress))
         {
@@ -42,8 +68,11 @@ public static class Program
         }
         app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
         app.UseHttpsRedirection();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseAntiforgery();
         app.MapStaticAssets();
+        app.MapControllers();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode();
         app.Run();

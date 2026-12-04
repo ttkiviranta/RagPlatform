@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject WebSignInSettings SignInSettings
 
 <div class="app-shell">
     <aside class="sidebar">
@@ -12,7 +13,30 @@
         </nav>
     </aside>
     <div class="main-area">
-        <header class="top-header">RagPlatform <span>Document question answering</span></header>
+        <header class="top-header">
+            <div>RagPlatform <span>Document question answering</span></div>
+            <AuthorizeView>
+                <Authorized Context="authState">
+                    <div class="account-actions">
+                        <span>@(authState.User.Identity?.Name ?? "Signed in")</span>
+                        <form method="post" action="authentication/signout" data-enhance="false">
+                            <AntiforgeryToken />
+                            <button type="submit" class="secondary">Sign Out</button>
+                        </form>
+                    </div>
+                </Authorized>
+                <NotAuthorized>
+                    @if (SignInSettings.IsConfigured)
+                    {
+                        <a class="button-link" href="authentication/signin" data-enhance-nav="false">Sign In</a>
+                    }
+                    else
+                    {
+                        <span>Sign-in not configured</span>
+                    }
+                </NotAuthorized>
+            </AuthorizeView>
+        </header>
         <main class="content">@Body</main>
     </div>
 </div>
