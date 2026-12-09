@@ -55,6 +55,7 @@ public static class Program
             authentication.AddCookie();
         }
         builder.Services.AddAuthorization();
+        builder.Services.AddHttpContextAccessor();
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddControllersWithViews();
         builder.Services.AddRazorComponents()

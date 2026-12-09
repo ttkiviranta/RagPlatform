@@ -22,7 +22,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
     private const string Scope = "api://example/access_as_user";
 
     [TestMethod]
-    public async Task Acquire_UsesCurrentPrincipalScopeAndCancellationToken()
+    public async Task Acquire_PrefersHttpContextPrincipalScopeAndCancellationToken()
     {
         var acquisition = DispatchProxy.Create<ITokenAcquisition, AcquisitionProxy>();
         var proxy = (AcquisitionProxy)acquisition;
@@ -42,7 +42,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
 
         var second = CreateUser("second");
         state.User = second;
-        Assert.AreEqual("token-second", await provider.GetAccessTokenAsync());
+        Assert.AreEqual("token-first", await provider.GetAccessTokenAsync());
         Assert.AreSame(user, proxy.User);
     }
 
