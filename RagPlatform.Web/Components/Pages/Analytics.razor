@@ -3,6 +3,8 @@
 @implements IDisposable
 @inject RagApiClient Api
 @inject ManualApiAccessTokenProvider ManualToken
+@inject ApiTokenSettings TokenSettings
+@inject WebSignInSettings SignInSettings
 @inject IWebHostEnvironment Environment
 @inject ApiConnectionInfo ApiConnection
 
@@ -15,7 +17,7 @@
     <p class="error" role="alert">Warning: the remote API connection uses HTTP. Bearer tokens, questions, answers and citations can be intercepted or modified. Use HTTPS for sensitive data.</p>
 }
 
-@if (Environment.IsDevelopment())
+@if (Environment.IsDevelopment() && TokenSettings.UseManualToken)
 {
     <section class="panel" aria-labelledby="access-heading">
         <h2 id="access-heading">API access</h2>
@@ -25,7 +27,7 @@
         <div class="actions">
             <button type="button" @onclick="SetToken" disabled="@loading">Use token</button>
             <button type="button" class="secondary" @onclick="ClearToken" disabled="@loading">Clear token</button>
-            <span>@(ManualToken.HasToken ? "Token set for this session." : "No token set.")</span>
+            <span>Manual token mode</span>
         </div>
     </section>
 }
@@ -38,6 +40,10 @@
     @if (error is not null)
     {
         <p class="error" role="alert">@error</p>
+        @if (!TokenSettings.UseManualToken && SignInSettings.IsConfigured)
+        {
+            <p><a href="authentication/signin" data-enhance-nav="false">Sign in or reauthenticate</a></p>
+        }
     }
     else if (stats is null)
     {
@@ -74,6 +80,7 @@
         {
             ManualToken.SetToken(tokenInput);
             tokenInput = string.Empty;
+            stats = null;
             error = null;
         }
         catch (ArgumentException)
@@ -87,6 +94,7 @@
     {
         ManualToken.Clear();
         tokenInput = string.Empty;
+        stats = null;
         error = null;
     }
 

@@ -112,7 +112,7 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
             {
                 throw new RagApiException(response.StatusCode switch
                 {
-                    HttpStatusCode.Unauthorized => "The API rejected the access token. Obtain a valid token and try again.",
+                    HttpStatusCode.Unauthorized => "The API rejected the access token. Sign in again or check your API access and try again.",
                     HttpStatusCode.Forbidden => "The current user is not allowed to perform this action.",
                     HttpStatusCode.NotFound => "The requested conversation or message was not found or is not accessible.",
                     HttpStatusCode.BadRequest => "The API rejected the request. Check the question and try again.",

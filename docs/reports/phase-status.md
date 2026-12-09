@@ -23,7 +23,7 @@
 ## Planned
 
 - Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
-- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
 - Phase 3: Remove manual token workflow
 - Phase 4 (optional): `access_as_user` scope enforcement
 

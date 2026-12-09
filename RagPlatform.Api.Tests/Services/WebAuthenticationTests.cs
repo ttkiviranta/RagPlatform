@@ -25,9 +25,11 @@ public sealed class WebAuthenticationTests
         using var factory = new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("Api:TokenMode", "Manual");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
+                    ["Api:TokenMode"] = "Manual",
                     ["AzureAd:TenantId"] = "",
                     ["AzureAd:ClientId"] = ""
                 }));
@@ -81,6 +83,34 @@ public sealed class WebAuthenticationTests
     }
 
     [TestMethod]
+    public async Task DelegatedSignIn_RequestsApiScope()
+    {
+        using var factory = CreateFactory(manual: false);
+        using var client = CreateClient(factory);
+
+        using var response = await client.GetAsync("/authentication/signin");
+
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        StringAssert.Contains(Uri.UnescapeDataString(response.Headers.Location!.ToString()),
+            "api://de95d3a7-3783-461f-892b-85b517a4ea1f/access_as_user");
+    }
+
+    [TestMethod]
+    public async Task DelegatedSignInFailure_ShowsSafeErrorPage()
+    {
+        using var factory = CreateFactory(manual: false);
+        using var client = CreateClient(factory);
+
+        using var response = await client.GetAsync("/signin-oidc?error=access_denied&error_description=private-detail");
+
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.AreEqual("/authentication/error", response.Headers.Location!.ToString());
+        var html = await client.GetStringAsync("/authentication/error");
+        StringAssert.Contains(html, "Sign-in or API consent could not be completed");
+        Assert.IsFalse(html.Contains("private-detail", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public async Task AuthenticatedChat_ShowsUserAndAntiforgeryProtectedSignOut()
     {
         using var factory = CreateFactory();
@@ -125,16 +155,18 @@ public sealed class WebAuthenticationTests
             .Any(value => value.StartsWith($"{cookieName}=;", StringComparison.Ordinal)));
     }
 
-    private static WebApplicationFactory<ApiConnectionInfo> CreateFactory() =>
+    private static WebApplicationFactory<ApiConnectionInfo> CreateFactory(bool manual = true) =>
         new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("Api:TokenMode", manual ? "Manual" : "Delegated");
             builder.UseSetting("AzureAd:TenantId", "11111111-1111-1111-1111-111111111111");
             builder.UseSetting("AzureAd:ClientId", "22222222-2222-2222-2222-222222222222");
             builder.UseSetting("AzureAd:ClientSecret", "test-only-secret");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
+                    ["Api:TokenMode"] = manual ? "Manual" : "Delegated",
                     ["AzureAd:TenantId"] = "11111111-1111-1111-1111-111111111111",
                     ["AzureAd:ClientId"] = "22222222-2222-2222-2222-222222222222",
                     ["AzureAd:ClientSecret"] = "test-only-secret"
@@ -156,11 +188,13 @@ public sealed class WebAuthenticationTests
         new WebApplicationFactory<ApiConnectionInfo>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseSetting("Api:TokenMode", "Manual");
             builder.UseSetting("AzureAd:TenantId", "");
             builder.UseSetting("AzureAd:ClientId", "");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
+                    ["Api:TokenMode"] = "Manual",
                     ["AzureAd:TenantId"] = "",
                     ["AzureAd:ClientId"] = ""
                 }));

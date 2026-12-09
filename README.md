@@ -27,7 +27,7 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 ### Planned
 
 - Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
-- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
 - Phase 3: Remove manual token workflow
 - Phase 4 (optional): `access_as_user` scope enforcement
 
@@ -171,13 +171,13 @@ dotnet run --project RagPlatform.Web --launch-profile https
 
 Open the web app's HTTPS URL printed at startup. The default API origin is `https://localhost:7085`; set `Api__BaseUrl` for the web process if the API listens elsewhere. HTTPS origins and loopback HTTP origins are supported. Remote HTTP requires both the Development environment and the explicit `Api__AllowInsecureRemoteHttp=true` opt-in; it remains rejected in other environments. The API origin must not include a path, credentials, query, or fragment. See [Host-to-VM API access](#host-to-vm-api-access) for the risks and configuration.
 
-The API requires an Entra access token for its audience and an active authorized application user. In Development, paste a short-lived access token obtained through your approved authentication flow into Chat's **API access** field, then submit a question. The token is kept in server-side interactive session memory, not persisted; refreshing or leaving the session may require entering it again. The API's Foundry credential is separate from the caller's token. Do not put tokens in configuration, logs, screenshots, source control, or shared shell history.
+The API requires an Entra access token for its audience and an active authorized application user. The web app defaults to delegated API access for the signed-in user. The API's Foundry credential is separate from the caller's token. Do not put tokens in configuration, logs, screenshots, source control, or shared shell history.
 
-#### Web sign-in (phase 1)
+#### Web sign-in and delegated API access
 
-The web app supports Entra sign-in with a server-side authentication cookie. Sign-in is optional and does not change access to pages or API authorization. Phase 1 does **not** acquire an API token: the Development-only manual token remains necessary for API calls, is not tied to the signed-in web identity, and must be cleared or replaced when changing users. Do not expose this development workflow to an untrusted network or use it for production. `IApiAccessTokenProvider` remains the extension point for delegated token acquisition.
+The web app uses an Entra sign-in cookie and Microsoft.Identity.Web to acquire an API token for the current authenticated user. `Api:Scope` defaults to `api://de95d3a7-3783-461f-892b-85b517a4ea1f/access_as_user`. Signing in does not change API authorization: the API still validates its own token and applies local user, role, and ownership rules. Delegated tokens are never sent to a remote HTTP API origin, even when the Development HTTP opt-in is enabled.
 
-In Microsoft Entra ID, use a separate single-tenant **Web** app registration for `RagPlatform.Web`. Under **Authentication**, register the actual HTTPS sign-in callback and sign-out callback; for the checked-in web HTTPS profile these are `https://localhost:7133/signin-oidc` and `https://localhost:7133/signout-callback-oidc`. Add the corresponding URIs for each deployment origin. Leave implicit grant options disabled. Create a confidential-client credential under **Certificates & secrets**. No API permission or API registration change is required for phase 1.
+In Microsoft Entra ID, use a separate single-tenant **Web** app registration for `RagPlatform.Web`. Under **Authentication**, register the actual HTTPS sign-in callback and sign-out callback; for the checked-in web HTTPS profile these are `https://localhost:7133/signin-oidc` and `https://localhost:7133/signout-callback-oidc`. Add the corresponding URIs for each deployment origin. Leave implicit grant options disabled. Create a confidential-client credential under **Certificates & secrets**. Under **API permissions**, add the existing RagPlatform API delegated `access_as_user` permission and obtain the necessary user or administrator consent. Do not change the API registration's token version or audience for this integration.
 
 Configure the web registration's tenant ID and client ID, and supply its client secret using User Secrets for local development:
 
@@ -190,9 +190,22 @@ dotnet user-secrets set "AzureAd:ClientSecret" "$value" --project RagPlatform.We
 Remove-Variable secret, value
 ```
 
-Use a managed secret store for deployed credentials. Never commit secrets. If the tenant ID or client ID is missing, the existing anonymous workflow remains available and the header reports that sign-in is not configured. Restart the web app after changing configuration.
+Use a managed secret store for deployed credentials. Never commit secrets. If the tenant ID or client ID is missing, pages remain accessible but delegated API calls report that sign-in is not configured. Restart the web app after changing configuration. The token cache is in memory for development and single-instance evaluation; it is lost on restart. A signed-in user may need to sign in again after a restart or when consent or additional authentication is required. Production or multi-instance deployment requires a protected distributed token cache and shared data-protection keys.
 
-To validate, start the web app on its HTTPS profile, select **Sign In**, authenticate, and verify that the header displays the signed-in user. Refresh and navigate between pages to check the cookie-backed state. Select **Sign Out** and verify that the header returns to **Sign In**. Test the existing manual-token chat and Analytics workflows separately; web sign-in alone does not grant API access. A full live Entra sign-in requires a configured registration and credential.
+To validate, start both applications over HTTPS, select **Sign In**, complete consent, and verify the header displays the signed-in user. Ask a question, switch conversations, submit feedback, and refresh Analytics without pasting a token. Test a second user and verify ownership isolation; then sign out. Verify the API accepts the delegated token under its existing audience and issuer configuration. Live validation requires the registration, credential, consent, API and database to be configured.
+
+For temporary local troubleshooting only, set `Api__TokenMode=Manual` in the web process and restart it. The Development-only Chat and Analytics fields then accept a short-lived API token kept in the server-side interactive session. Manual mode is independent of the web identity: clear or replace the token when changing users. It is rejected outside Development and is never used as an automatic fallback for delegated failures. Do not expose this development workflow to an untrusted network or use it for production.
+
+```powershell
+$env:Api__TokenMode = "Manual"
+dotnet run --project RagPlatform.Web --launch-profile https
+```
+
+Remove `Api__TokenMode` or set it to `Delegated` before restarting to return to the default. Run the focused web authentication and client tests with:
+
+```powershell
+dotnet test RagPlatform.Api.Tests\RagPlatform.Api.Tests.csproj --filter "FullyQualifiedName~DelegatedApiAccessTokenProviderTests|FullyQualifiedName~WebAuthenticationTests|FullyQualifiedName~WebRagApiClientTests|FullyQualifiedName~WebApiEndpointTests"
+```
 
 ### Developer Tools
 
@@ -367,7 +380,7 @@ dotnet test --filter "TestCategory=PostgreSql"
 - ✅ Unit tests: 212 discovered; latest local run 212/212 passed.
 - PostgreSql tests: 84 discovered; this local verification did not run against PostgreSQL because `RAGPLATFORM_TEST_POSTGRES_CONNECTION` was unset. The workflow provisions PostgreSQL/pgvector and applies migrations before running this category.
 - ✅ The PostgreSQL CI workflow is configured to apply EF Core migrations and run integration tests against pgvector.
-- Current test inventory: 305 discovered tests: 212 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. The two CI category filters select 296 of these tests.
+- At the last documented inventory, 305 tests were discovered: 212 `Unit`, 84 `PostgreSql`, eight uncategorized hybrid-search tests, and one opt-in `LiveEvaluation` test. More tests have since been added; rediscover tests to obtain current counts.
 
 #### Historical baseline
 
@@ -581,8 +594,8 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 
 ### Planned
 
-- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state
-- Phase 2: Delegated token acquisition for `RagPlatform.Api`
+- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
+- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
 - Phase 3: Remove manual token workflow
 - Phase 4 (optional): `access_as_user` scope enforcement
 

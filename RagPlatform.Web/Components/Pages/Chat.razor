@@ -3,6 +3,9 @@
 @implements IAsyncDisposable
 @inject RagApiClient Api
 @inject ManualApiAccessTokenProvider ManualToken
+@inject ApiTokenSettings TokenSettings
+@inject AuthenticationStateProvider AuthenticationState
+@inject WebSignInSettings SignInSettings
 @inject IWebHostEnvironment Environment
 @inject ApiConnectionInfo ApiConnection
 @inject IJSRuntime JS
@@ -17,7 +20,7 @@
     <p class="error" role="alert">Warning: the remote API connection uses HTTP. Bearer tokens, questions, answers and citations can be intercepted or modified. Use HTTPS for sensitive data.</p>
 }
 
-@if (Environment.IsDevelopment())
+@if (Environment.IsDevelopment() && TokenSettings.UseManualToken)
 {
     <section class="panel" aria-labelledby="access-heading">
         <h2 id="access-heading">API access</h2>
@@ -27,18 +30,17 @@
         <div class="actions">
             <button type="button" @onclick="SetToken" disabled="@busy">Use token</button>
             <button type="button" class="secondary" @onclick="ClearToken" disabled="@busy">Clear token</button>
-            <span>@(ManualToken.HasToken ? "Token set for this session." : "No token set.")</span>
+            <span>Manual token mode</span>
         </div>
     </section>
 }
-else
-{
-    <p class="notice">Web sign-in does not yet provide an API access token. Configure an access-token provider before using this frontend outside local development.</p>
-}
-
 @if (error is not null)
 {
     <p class="error" role="alert">@error</p>
+    @if (!TokenSettings.UseManualToken && SignInSettings.IsConfigured)
+    {
+        <p><a href="authentication/signin" data-enhance-nav="false">Sign in or reauthenticate</a></p>
+    }
 }
 
 <div class="chat-experience">
@@ -207,14 +209,6 @@ else
     private ElementReference threadEndRef;
     private DotNetObjectReference<Chat>? dotNetRef;
 
-    protected override async Task OnInitializedAsync()
-    {
-        if (ManualToken.HasToken)
-        {
-            await RefreshConversationsAsync();
-        }
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!composerShortcutsInitialized)
@@ -222,6 +216,13 @@ else
             dotNetRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("ragChatComposer.initialize", composerInputRef, dotNetRef);
             composerShortcutsInitialized = true;
+        }
+
+        if (firstRender && !TokenSettings.UseManualToken &&
+            (await AuthenticationState.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true)
+        {
+            await RefreshConversationsAsync();
+            await InvokeAsync(StateHasChanged);
         }
 
         if (pendingScrollBehavior is { } behavior)
@@ -249,6 +250,8 @@ else
         {
             ManualToken.SetToken(tokenInput);
             tokenInput = string.Empty;
+            conversations.Clear();
+            derivedConversationTitles.Clear();
             NewConversation();
             await RefreshConversationsAsync();
         }
@@ -322,19 +325,23 @@ else
         }
 
         conversationId = selectedConversationId;
+        messages.Clear();
+        answerSources.Clear();
         feedbackStatusByMessageId.Clear();
         error = null;
-        await LoadConversationHistoryAsync(selectedConversationId, "auto");
+        try
+        {
+            await LoadConversationHistoryAsync(selectedConversationId, "auto");
+        }
+        catch (RagApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
     }
 
     private async Task RefreshConversationsAsync()
     {
-        if (!ManualToken.HasToken)
-        {
-            conversations.Clear();
-            return;
-        }
-
         conversationsLoading = true;
         try
         {
@@ -377,9 +384,10 @@ else
                     .FirstOrDefault(message => !IsAssistantMessage(message));
                 derivedConversationTitles[conversation.Id] = BuildTitleFromContent(firstUserMessage?.Content);
             }
-            catch (RagApiException)
+            catch (RagApiException ex)
             {
                 derivedConversationTitles[conversation.Id] = "Untitled conversation";
+                error = ex.Message;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {

@@ -15,7 +15,9 @@ public static class Program
 
         var signInConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:TenantId"])
             && !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]);
+        var tokenSettings = ApiTokenSettings.FromConfiguration(builder.Configuration, builder.Environment.IsDevelopment());
         builder.Services.AddSingleton(new WebSignInSettings(signInConfigured));
+        builder.Services.AddSingleton(tokenSettings);
         var authentication = builder.Services.AddAuthentication(options =>
         {
             options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -23,7 +25,30 @@ public static class Program
         });
         if (signInConfigured)
         {
-            authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+            var identity = authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+            builder.Services.PostConfigure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
+            {
+                var previousHandler = options.Events.OnRemoteFailure;
+                options.Events.OnRemoteFailure = async context =>
+                {
+                    await previousHandler(context);
+                    if (context.Result is not null)
+                    {
+                        return;
+                    }
+
+                    context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("RagPlatform.Web.Authentication")
+                        .LogWarning("Entra sign-in or consent failed ({FailureType}).", context.Failure?.GetType().Name);
+                    context.HandleResponse();
+                    context.Response.Redirect($"{context.Request.PathBase}/authentication/error");
+                };
+            });
+            if (!tokenSettings.UseManualToken)
+            {
+                identity.EnableTokenAcquisitionToCallDownstreamApi([tokenSettings.Scope])
+                    .AddInMemoryTokenCaches();
+            }
         }
         else
         {
@@ -35,7 +60,10 @@ public static class Program
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
         builder.Services.AddScoped<ManualApiAccessTokenProvider>();
-        builder.Services.AddScoped<IApiAccessTokenProvider>(services => services.GetRequiredService<ManualApiAccessTokenProvider>());
+        builder.Services.AddScoped<DelegatedApiAccessTokenProvider>();
+        builder.Services.AddScoped<IApiAccessTokenProvider>(services => tokenSettings.UseManualToken
+            ? services.GetRequiredService<ManualApiAccessTokenProvider>()
+            : services.GetRequiredService<DelegatedApiAccessTokenProvider>());
         builder.Services.AddSingleton(services =>
         {
             var configuration = services.GetRequiredService<IConfiguration>();
