@@ -8,6 +8,7 @@ namespace RagPlatform.Web.Authentication;
 
 public sealed class DelegatedApiAccessTokenProvider(
     AuthenticationStateProvider authenticationState,
+    IHttpContextAccessor httpContextAccessor,
     IServiceProvider services,
     ApiTokenSettings settings,
     WebSignInSettings signInSettings,
@@ -34,12 +35,15 @@ public sealed class DelegatedApiAccessTokenProvider(
             throw new RagApiException("Sign in to access the API.");
         }
 
+        var requestUser = httpContextAccessor.HttpContext?.User;
+        var user = requestUser?.Identity?.IsAuthenticated == true ? requestUser : state.User;
+
         try
         {
             var acquisition = services.GetRequiredService<ITokenAcquisition>();
             return await acquisition.GetAccessTokenForUserAsync([settings.Scope],
                 authenticationScheme: OpenIdConnectDefaults.AuthenticationScheme,
-                user: state.User,
+                user: user,
                 tokenAcquisitionOptions: new TokenAcquisitionOptions { CancellationToken = cancellationToken });
         }
         catch (MicrosoftIdentityWebChallengeUserException)

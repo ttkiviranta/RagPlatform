@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,7 +29,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var user = CreateUser("first");
         var state = new TestAuthenticationStateProvider(user);
         using var services = new ServiceCollection().AddSingleton(acquisition).BuildServiceProvider();
-        var provider = CreateProvider(state, services);
+        var provider = CreateProvider(state, services, user);
         using var cancellation = new CancellationTokenSource();
 
         var token = await provider.GetAccessTokenAsync(cancellation.Token);
@@ -42,14 +43,14 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var second = CreateUser("second");
         state.User = second;
         Assert.AreEqual("token-second", await provider.GetAccessTokenAsync());
-        Assert.AreSame(second, proxy.User);
+        Assert.AreSame(user, proxy.User);
     }
 
     [TestMethod]
     public async Task AnonymousUser_RequiresSignInWithoutAcquisition()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(new ClaimsPrincipal()), services);
+        var provider = CreateProvider(new TestAuthenticationStateProvider(new ClaimsPrincipal()), services, null);
 
         var error = await Assert.ThrowsExactlyAsync<RagApiException>(async () => await provider.GetAccessTokenAsync());
 
@@ -62,7 +63,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var acquisition = DispatchProxy.Create<ITokenAcquisition, AcquisitionProxy>();
         ((AcquisitionProxy)acquisition).Failure = new MsalUiRequiredException("consent_required", "test");
         using var services = new ServiceCollection().AddSingleton(acquisition).BuildServiceProvider();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(CreateUser("first")), services);
+        var user = CreateUser("first");
+        var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
 
         var error = await Assert.ThrowsExactlyAsync<RagApiException>(async () => await provider.GetAccessTokenAsync());
 
@@ -76,7 +78,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var acquisition = DispatchProxy.Create<ITokenAcquisition, AcquisitionProxy>();
         var proxy = (AcquisitionProxy)acquisition;
         using var services = new ServiceCollection().AddSingleton(acquisition).BuildServiceProvider();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(CreateUser("first")), services);
+        var user = CreateUser("first");
+        var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
         var handler = new RecordingHandler();
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
         var client = new RagApiClient(httpClient, provider);
@@ -96,7 +99,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
     public async Task RemoteHttp_IsRejectedBeforeAcquisition()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(CreateUser("first")), services,
+        var user = CreateUser("first");
+        var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user,
             "http://example.test:5172");
 
         var error = await Assert.ThrowsExactlyAsync<RagApiException>(async () => await provider.GetAccessTokenAsync());
@@ -109,7 +113,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
     {
         using var services = new ServiceCollection().BuildServiceProvider();
         var provider = new DelegatedApiAccessTokenProvider(
-            new TestAuthenticationStateProvider(CreateUser("first")), services,
+            new TestAuthenticationStateProvider(CreateUser("first")),
+            new HttpContextAccessor(), services,
             new ApiTokenSettings(false, Scope), new WebSignInSettings(false),
             new ApiConnectionInfo(new Uri("https://api.example.test")),
             NullLogger<DelegatedApiAccessTokenProvider>.Instance);
@@ -125,7 +130,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
         using var services = new ServiceCollection().BuildServiceProvider();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(CreateUser("first")), services);
+        var user = CreateUser("first");
+        var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
 
         await Assert.ThrowsExactlyAsync<OperationCanceledException>(async () =>
             await provider.GetAccessTokenAsync(cancellation.Token));
@@ -137,7 +143,8 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var acquisition = DispatchProxy.Create<ITokenAcquisition, AcquisitionProxy>();
         ((AcquisitionProxy)acquisition).Failure = new MsalServiceException("test_error", "sensitive detail");
         using var services = new ServiceCollection().AddSingleton(acquisition).BuildServiceProvider();
-        var provider = CreateProvider(new TestAuthenticationStateProvider(CreateUser("first")), services);
+        var user = CreateUser("first");
+        var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
 
         var error = await Assert.ThrowsExactlyAsync<RagApiException>(async () => await provider.GetAccessTokenAsync());
 
@@ -169,9 +176,20 @@ public sealed class DelegatedApiAccessTokenProviderTests
     }
 
     private static DelegatedApiAccessTokenProvider CreateProvider(AuthenticationStateProvider state,
-        IServiceProvider services, string origin = "https://api.example.test") =>
-        new(state, services, new ApiTokenSettings(false, Scope), new WebSignInSettings(true),
+        IServiceProvider services, ClaimsPrincipal? httpContextUser, string origin = "https://api.example.test") =>
+        new(state, CreateHttpContextAccessor(httpContextUser), services, new ApiTokenSettings(false, Scope), new WebSignInSettings(true),
             new ApiConnectionInfo(new Uri(origin)), NullLogger<DelegatedApiAccessTokenProvider>.Instance);
+
+    private static IHttpContextAccessor CreateHttpContextAccessor(ClaimsPrincipal? user)
+    {
+        if (user is null)
+        {
+            return new HttpContextAccessor();
+        }
+
+        var context = new DefaultHttpContext { User = user };
+        return new HttpContextAccessor { HttpContext = context };
+    }
 
     private static ClaimsPrincipal CreateUser(string name) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.Name, name)], "test"));
