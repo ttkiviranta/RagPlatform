@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var token = await provider.GetAccessTokenAsync(cancellation.Token);
 
         Assert.AreEqual("token-first", token);
+        Assert.AreEqual(OpenIdConnectDefaults.AuthenticationScheme, proxy.AuthenticationScheme);
         Assert.AreSame(user, proxy.User);
         CollectionAssert.AreEqual(new[] { Scope }, proxy.Scopes);
         Assert.AreEqual(cancellation.Token, proxy.CancellationToken);
@@ -200,6 +202,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
 
     public class AcquisitionProxy : DispatchProxy
     {
+        public string? AuthenticationScheme { get; private set; }
         public ClaimsPrincipal? User { get; private set; }
         public string[]? Scopes { get; private set; }
         public CancellationToken CancellationToken { get; private set; }
@@ -213,8 +216,17 @@ public sealed class DelegatedApiAccessTokenProviderTests
             }
 
             Scopes = ((IEnumerable<string>)args[0]!).ToArray();
-            User = (ClaimsPrincipal)args[3]!;
-            CancellationToken = ((TokenAcquisitionOptions)args[4]!).CancellationToken;
+            if (args.Length == 5)
+            {
+                User = (ClaimsPrincipal)args[3]!;
+                CancellationToken = ((TokenAcquisitionOptions)args[4]!).CancellationToken;
+            }
+            else
+            {
+                AuthenticationScheme = args[1] as string;
+                User = (ClaimsPrincipal)args[4]!;
+                CancellationToken = ((TokenAcquisitionOptions)args[5]!).CancellationToken;
+            }
             return Failure is null ? Task.FromResult($"token-{User.Identity!.Name}") : Task.FromException<string>(Failure);
         }
     }

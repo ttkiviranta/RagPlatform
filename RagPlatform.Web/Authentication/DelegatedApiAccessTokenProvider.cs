@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Web;
 using RagPlatform.Web.Api;
@@ -37,6 +38,7 @@ public sealed class DelegatedApiAccessTokenProvider(
         {
             var acquisition = services.GetRequiredService<ITokenAcquisition>();
             return await acquisition.GetAccessTokenForUserAsync([settings.Scope],
+                authenticationScheme: OpenIdConnectDefaults.AuthenticationScheme,
                 user: state.User,
                 tokenAcquisitionOptions: new TokenAcquisitionOptions { CancellationToken = cancellationToken });
         }
