@@ -243,6 +243,51 @@ public sealed class WebRagApiClientTests
     }
 
     [TestMethod]
+    public async Task DeleteConversationAsync_SendsDeleteAndAcceptsNoContent()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var client = CreateClient(handler, "user-token");
+
+        await client.DeleteConversationAsync(ConversationId);
+
+        Assert.AreEqual(HttpMethod.Delete, handler.Method);
+        Assert.AreEqual($"/api/conversations/{ConversationId}", handler.Uri!.AbsolutePath);
+        Assert.AreEqual("Bearer", handler.AuthorizationScheme);
+        Assert.AreEqual("user-token", handler.AuthorizationParameter);
+        Assert.IsNull(handler.Body);
+    }
+
+    [TestMethod]
+    public async Task DeleteConversationAsync_Forbidden_ReturnsOwnershipError()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent("sensitive authorization detail")
+        });
+        var client = CreateClient(handler, "user-token");
+
+        var error = await Assert.ThrowsExactlyAsync<RagApiException>(() => client.DeleteConversationAsync(ConversationId));
+
+        StringAssert.Contains(error.Message, "only delete conversations that you own");
+        Assert.IsFalse(error.Message.Contains("sensitive authorization detail", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task DeleteConversationAsync_NotFound_ReturnsSafeNotFoundError()
+    {
+        var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new StringContent("sensitive not-found detail")
+        });
+        var client = CreateClient(handler, "user-token");
+
+        var error = await Assert.ThrowsExactlyAsync<RagApiException>(() => client.DeleteConversationAsync(ConversationId));
+
+        StringAssert.Contains(error.Message, "not found or is not accessible");
+        Assert.IsFalse(error.Message.Contains("sensitive not-found detail", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public async Task QueryAsync_WithoutToken_DoesNotSendRequest()
     {
         var handler = new RecordingHandler(_ => JsonResponse(new { }));

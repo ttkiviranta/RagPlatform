@@ -42,6 +42,10 @@
         <p><a href="authentication/signin" data-enhance-nav="false">Sign in or reauthenticate</a></p>
     }
 }
+@if (successMessage is not null)
+{
+    <p class="success" role="status">@successMessage</p>
+}
 
 <div class="chat-experience">
     <aside class="chat-conversation-sidebar panel" aria-label="Conversations">
@@ -68,14 +72,22 @@
                     @foreach (var conversation in conversations)
                     {
                         var selected = conversation.Id == activeConversationId;
-                        <li>
+                        var title = GetConversationTitle(conversation);
+                        <li class="chat-conversation-row">
                             <button type="button"
                                     class="chat-conversation-item @(selected ? "selected" : null)"
                                     aria-current="@(selected ? "true" : "false")"
                                     @onclick="() => SelectConversationAsync(conversation.Id)"
-                                    disabled="@busy">
-                                <span class="chat-conversation-title">@GetConversationTitle(conversation)</span>
+                                    disabled="@busy || historyLoading">
+                                <span class="chat-conversation-title">@title</span>
                                 <span class="chat-conversation-updated">@FormatUpdatedAt(conversation.UpdatedAtUtc)</span>
+                            </button>
+                            <button type="button"
+                                    class="secondary chat-conversation-delete"
+                                    @onclick="() => DeleteConversationAsync(conversation.Id, title)"
+                                    disabled="@busy || historyLoading"
+                                    aria-label="Delete @title">
+                                Delete
                             </button>
                         </li>
                     }
@@ -196,6 +208,7 @@
     private string tokenInput = string.Empty;
     private string question = string.Empty;
     private string? error;
+    private string? successMessage;
     private Guid? conversationId;
     private Guid? activeConversationId;
     private bool busy;
@@ -238,6 +251,7 @@
 
     private async Task SetToken()
     {
+        successMessage = null;
         if (string.IsNullOrWhiteSpace(tokenInput) || tokenInput.Trim().Any(char.IsWhiteSpace))
         {
             error = "Enter a valid access token without whitespace.";
@@ -262,6 +276,7 @@
 
     private void ClearToken()
     {
+        successMessage = null;
         ManualToken.Clear();
         tokenInput = string.Empty;
         conversations.Clear();
@@ -277,6 +292,7 @@
         answerSources.Clear();
         feedbackStatusByMessageId.Clear();
         error = null;
+        successMessage = null;
         historyLoading = false;
     }
 
@@ -291,6 +307,7 @@
 
         busy = true;
         error = null;
+        successMessage = null;
         try
         {
             var result = await Api.QueryAsync(new RagQueryRequest(question.Trim(), ConversationId: conversationId), cancellation.Token);
@@ -330,6 +347,7 @@
         answerSources.Clear();
         feedbackStatusByMessageId.Clear();
         error = null;
+        successMessage = null;
         try
         {
             await LoadConversationHistoryAsync(selectedConversationId, "auto");
@@ -339,6 +357,57 @@
             error = ex.Message;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+    }
+
+    private async Task DeleteConversationAsync(Guid selectedConversationId, string title)
+    {
+        if (busy || historyLoading)
+        {
+            return;
+        }
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Delete \"{title}\"? This action cannot be undone.");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        busy = true;
+        error = null;
+        successMessage = null;
+        try
+        {
+            await Api.DeleteConversationAsync(selectedConversationId, cancellation.Token);
+            var clearsSelection = ConversationDeleteState.Apply(
+                selectedConversationId,
+                conversations,
+                derivedConversationTitles,
+                activeConversationId,
+                conversationId,
+                out var nextActiveConversationId,
+                out var nextConversationId);
+            activeConversationId = nextActiveConversationId;
+            conversationId = nextConversationId;
+
+            if (clearsSelection)
+            {
+                NewConversation();
+            }
+
+            successMessage = "Conversation deleted.";
+        }
+        catch (RagApiException ex)
+        {
+            error = ex.Message;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
     private async Task RefreshConversationsAsync()

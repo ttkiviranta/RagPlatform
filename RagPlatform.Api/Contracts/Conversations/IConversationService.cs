@@ -10,5 +10,12 @@ public interface IConversationService
         CreateConversationRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ConversationDeleteResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+}
+
+public enum ConversationDeleteResult
+{
+    Deleted,
+    Forbidden,
+    NotFound
 }

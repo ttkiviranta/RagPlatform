@@ -63,6 +63,7 @@ button.secondary { color: #174e90; background: white; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .75rem; }
 .error { color: #8d1717; background: #ffeded; padding: .8rem; border-radius: .3rem; }
+.success { color: #1f5f2d; background: #eaf8ee; border: 1px solid #bfe2c9; padding: .8rem; border-radius: .3rem; }
 .notice { background: #fff3d4; padding: .8rem; }
 .answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 dt { font-weight: 600; margin-top: .7rem; }
@@ -121,6 +122,12 @@ dd { margin: .2rem 0; overflow-wrap: anywhere; }
     display: grid;
     gap: .45rem;
 }
+.chat-conversation-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .45rem;
+    align-items: stretch;
+}
 .chat-conversation-item {
     width: 100%;
     text-align: left;
@@ -132,6 +139,11 @@ dd { margin: .2rem 0; overflow-wrap: anywhere; }
     display: grid;
     gap: .2rem;
     transition: background-color .12s ease, border-color .12s ease;
+}
+.chat-conversation-delete {
+    white-space: nowrap;
+    align-self: stretch;
+    padding: .45rem .7rem;
 }
 .chat-conversation-item.selected,
 .chat-conversation-item:hover {

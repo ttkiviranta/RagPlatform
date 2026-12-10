@@ -112,26 +112,21 @@ public sealed class ConversationService : IConversationService
         return ToResponse(conversation);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ConversationDeleteResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var currentUser = await GetRequiredCurrentUserAsync(cancellationToken);
         var conversation = await _dbContext.Conversations
-            .FirstOrDefaultAsync(
-                item => item.Id == id
-                    && item.UserId == currentUser.Id
-                    && item.User!.TenantId == currentUser.TenantId,
-                cancellationToken);
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
         if (conversation is null)
         {
-            if (await _dbContext.Conversations.AnyAsync(
-                item => item.Id == id && item.User!.TenantId == currentUser.TenantId,
-                cancellationToken))
-            {
-                await RecordDeniedAccessAsync(currentUser, id, cancellationToken);
-            }
+            return ConversationDeleteResult.NotFound;
+        }
 
-            return false;
+        if (conversation.UserId != currentUser.Id)
+        {
+            await RecordDeniedAccessAsync(currentUser, id, cancellationToken);
+            return ConversationDeleteResult.Forbidden;
         }
 
         _auditEventWriter.Add(
@@ -143,7 +138,7 @@ public sealed class ConversationService : IConversationService
             id.ToString());
         _dbContext.Conversations.Remove(conversation);
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return true;
+        return ConversationDeleteResult.Deleted;
     }
 
     private async Task RecordDeniedAccessAsync(User currentUser, Guid conversationId, CancellationToken cancellationToken)

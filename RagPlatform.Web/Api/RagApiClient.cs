@@ -60,6 +60,49 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
         return response;
     }
 
+    public async Task DeleteConversationAsync(Guid conversationId, CancellationToken cancellationToken = default)
+    {
+        if (conversationId == Guid.Empty)
+        {
+            throw new ArgumentException("A conversation ID is required.", nameof(conversationId));
+        }
+
+        var token = await tokenProvider.GetAccessTokenAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new RagApiException("An API access token is required. Add one before submitting a request.");
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/conversations/{conversationId}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (response.IsSuccessStatusCode)
+            {
+                return;
+            }
+
+            throw new RagApiException(response.StatusCode switch
+            {
+                HttpStatusCode.Unauthorized => "The API rejected the access token. Sign in again or check your API access and try again.",
+                HttpStatusCode.Forbidden => "You can only delete conversations that you own.",
+                HttpStatusCode.NotFound => "The requested conversation was not found or is not accessible.",
+                HttpStatusCode.BadRequest => "The API rejected the request. Check the conversation and try again.",
+                HttpStatusCode.TooManyRequests => "The API is busy. Please try again later.",
+                _ => $"The API request failed (HTTP {(int)response.StatusCode})."
+            });
+        }
+        catch (HttpRequestException)
+        {
+            throw new RagApiException("Unable to reach the API. Check its address and availability.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new RagApiException("The API request timed out. Please try again.");
+        }
+    }
+
     public async Task<FeedbackResponse> SetFeedbackAsync(Guid conversationId, Guid messageId, FeedbackRating rating, CancellationToken cancellationToken = default)
     {
         if (conversationId == Guid.Empty || messageId == Guid.Empty || !Enum.IsDefined(rating))

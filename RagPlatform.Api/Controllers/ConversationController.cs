@@ -63,15 +63,16 @@ public sealed class ConversationController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        var deleted = await _conversationService.DeleteAsync(id, cancellationToken);
-        if (!deleted)
+        var result = await _conversationService.DeleteAsync(id, cancellationToken);
+        return result switch
         {
-            return NotFound();
-        }
-
-        return NoContent();
+            ConversationDeleteResult.Deleted => NoContent(),
+            ConversationDeleteResult.Forbidden => Forbid(),
+            _ => NotFound()
+        };
     }
 }
