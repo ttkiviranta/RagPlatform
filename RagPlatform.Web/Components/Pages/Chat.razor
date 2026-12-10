@@ -67,7 +67,7 @@
                 <ul class="chat-conversation-list">
                     @foreach (var conversation in conversations)
                     {
-                        var selected = conversation.Id == conversationId;
+                        var selected = conversation.Id == activeConversationId;
                         <li>
                             <button type="button"
                                     class="chat-conversation-item @(selected ? "selected" : null)"
@@ -136,19 +136,16 @@
                                 }
                             }
 
-                            <details class="chat-details">
-                                <summary>Details</summary>
-                                <dl>
-                                    <dt>Message ID</dt><dd><code>@message.Id</code></dd>
-                                    @if (isAssistant)
-                                    {
+                            @if (isAssistant)
+                            {
+                                <details class="chat-details">
+                                    <summary>Details</summary>
+                                    <dl>
+                                        <dt>Message ID</dt><dd><code>@message.Id</code></dd>
                                         <dt>Answer source</dt><dd>@GetAnswerSourceLabel(message.Id)</dd>
-                                    }
-                                    <dt>Created</dt><dd>@FormatCreatedAt(message.CreatedAtUtc)</dd>
-                                </dl>
+                                        <dt>Created</dt><dd>@FormatCreatedAt(message.CreatedAtUtc)</dd>
+                                    </dl>
 
-                                @if (isAssistant)
-                                {
                                     <h4>Citations</h4>
                                     @if (message.Citations.Count == 0)
                                     {
@@ -168,8 +165,8 @@
                                             }
                                         </ol>
                                     }
-                                }
-                            </details>
+                                </details>
+                            }
                         </div>
                     </article>
                 }
@@ -200,6 +197,7 @@
     private string question = string.Empty;
     private string? error;
     private Guid? conversationId;
+    private Guid? activeConversationId;
     private bool busy;
     private bool historyLoading;
     private bool conversationsLoading;
@@ -273,6 +271,7 @@
 
     private void NewConversation()
     {
+        activeConversationId = null;
         conversationId = null;
         messages.Clear();
         answerSources.Clear();
@@ -295,6 +294,7 @@
         try
         {
             var result = await Api.QueryAsync(new RagQueryRequest(question.Trim(), ConversationId: conversationId), cancellation.Token);
+            activeConversationId = result.ConversationId;
             conversationId = result.ConversationId;
             answerSources[result.MessageId] = result.AnswerSource;
             question = string.Empty;
@@ -319,11 +319,12 @@
             return;
         }
 
-        if (conversationId == selectedConversationId)
+        if (activeConversationId == selectedConversationId)
         {
             return;
         }
 
+        activeConversationId = selectedConversationId;
         conversationId = selectedConversationId;
         messages.Clear();
         answerSources.Clear();
@@ -464,12 +465,12 @@
 
     private string GetActiveConversationTitle()
     {
-        if (conversationId is null)
+        if (activeConversationId is null)
         {
             return "New conversation";
         }
 
-        var activeConversation = conversations.FirstOrDefault(conversation => conversation.Id == conversationId.Value);
+        var activeConversation = conversations.FirstOrDefault(conversation => conversation.Id == activeConversationId.Value);
         return activeConversation is null ? "Conversation" : GetConversationTitle(activeConversation);
     }
 
