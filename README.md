@@ -6,30 +6,37 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 
 ### Completed
 
+- PostgreSQL persistence
+- PostgreSQL VM connectivity fixes
 - RAG chat
 - Feedback collection
 - Assistant MessageId support
 - Blazor Web UI
-- Hyper-V validation workflow
 - Feedback Analytics
-- Chat History
-- Conversation Sidebar
-- Conversation Switching
+- Conversation history
+- Conversation resume
+- Conversation sidebar
+- Conversation selection
+- Active conversation state
 - Auto-scroll to latest message
 - Enter-to-send
 - Shift+Enter newline
 - Chat UX polish
+- Conversation UI fixes
+- Microsoft Entra ID sign-in
+- Sign-out
+- Authentication state
+- Delegated token acquisition
 
 ### In Progress
 
-- Microsoft Entra ID Login
+- 🎯 Delete own conversation
 
 ### Planned
 
-- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
-- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
-- Phase 3: Remove manual token workflow
-- Phase 4 (optional): `access_as_user` scope enforcement
+- Rename conversation
+- Remove manual token workflow from web UI (Entra Phase 3)
+- Optional `access_as_user` scope enforcement (Entra Phase 4)
 
 Phase validation and rollout acceptance are tracked separately in the [combined Phase 12–13 validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
@@ -574,42 +581,53 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 
 ### Completed
 
+- PostgreSQL persistence
+- PostgreSQL VM connectivity fixes
 - RAG chat
 - Feedback collection
 - Assistant MessageId support
 - Blazor Web UI
-- Hyper-V validation workflow
 - Feedback Analytics
-- Chat History
-- Conversation Sidebar
-- Conversation Switching
+- Conversation history
+- Conversation resume
+- Conversation sidebar
+- Conversation selection
+- Active conversation state
 - Auto-scroll to latest message
 - Enter-to-send
 - Shift+Enter newline
 - Chat UX polish
+- Conversation UI fixes
+- Microsoft Entra ID sign-in
+- Sign-out
+- Authentication state
+- Delegated token acquisition
 
 ### In Progress
 
-- Microsoft Entra ID Login
+- 🎯 Delete own conversation
 
 ### Planned
 
-- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
-- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
-- Phase 3: Remove manual token workflow
-- Phase 4 (optional): `access_as_user` scope enforcement
+- Rename conversation
+- Remove manual token workflow from web UI (Entra Phase 3)
+- Optional `access_as_user` scope enforcement (Entra Phase 4)
 
 ### Future Roadmap
 
-- Documents page
-- Admin conversation management
-- User management
-- Streaming responses
+- Better conversation titles
+- Documents page improvements
 - Response streaming (token-by-token output)
-- Expanded analytics and reporting
+- Advanced analytics and reporting
+- Entra group-based admin authorization
+- Admin conversation management
 
 ## Next steps
 
-Complete Entra ID login phases 1–3, validate delegated token acquisition end-to-end for `RagPlatform.Api`, and remove the manual token entry workflow from the web UI. After those phases, evaluate optional `access_as_user` scope enforcement as a hardening step.
+1. Delete own conversation
+2. Rename conversation
+3. Remove manual token workflow
+4. Optional scope hardening
+5. Admin capabilities and documents improvements
 
 Phase 12/13 acceptance and rollout evidence remain tracked in the validation documentation and are not changed by the current Entra roadmap focus.

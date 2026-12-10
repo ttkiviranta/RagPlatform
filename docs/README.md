@@ -41,39 +41,54 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 
 ### Completed
 
+- PostgreSQL persistence
+- PostgreSQL VM connectivity fixes
 - RAG chat
 - Feedback collection
 - Assistant MessageId support
 - Blazor Web UI
-- Hyper-V validation workflow
 - Feedback Analytics
-- Chat History
-- Conversation Sidebar
-- Conversation Switching
+- Conversation history
+- Conversation resume
+- Conversation sidebar
+- Conversation selection
+- Active conversation state
 - Auto-scroll to latest message
 - Enter-to-send
 - Shift+Enter newline
 - Chat UX polish
+- Conversation UI fixes
+- Microsoft Entra ID sign-in
+- Sign-out
+- Authentication state
+- Delegated token acquisition
 
 ### In Progress
 
-- Microsoft Entra ID Login
+- 🎯 Delete own conversation
 
 ### Planned
 
-- Phase 1: Entra sign-in, authentication cookie, and Blazor authentication state (implemented; live Entra validation pending)
-- Phase 2: Delegated token acquisition for `RagPlatform.Api` (implemented; live Entra validation pending)
-- Phase 3: Remove manual token workflow
-- Phase 4 (optional): `access_as_user` scope enforcement
+- Rename conversation
+- Remove manual token workflow from web UI (Entra Phase 3)
+- Optional `access_as_user` scope enforcement (Entra Phase 4)
 
 ### Future Roadmap
 
-- Documents page
-- Admin conversation management
-- User management
-- Streaming responses
+- Better conversation titles
+- Documents page improvements
 - Response streaming (token-by-token output)
-- Expanded analytics and reporting
+- Advanced analytics and reporting
+- Entra group-based admin authorization
+- Admin conversation management
+
+## Next steps
+
+1. Delete own conversation
+2. Rename conversation
+3. Remove manual token workflow
+4. Optional scope hardening
+5. Admin capabilities and documents improvements
 
 For the primary, actively maintained roadmap summary, see the [root README](../README.md) and [consolidated phase status report](reports/phase-status.md).
 
