@@ -9,6 +9,7 @@
 @inject IWebHostEnvironment Environment
 @inject ApiConnectionInfo ApiConnection
 @inject IJSRuntime JS
+@inject ILogger<Chat> Logger
 
 <PageTitle>Chat - RagPlatform</PageTitle>
 <div class="chat-page">
@@ -331,6 +332,12 @@
 
     private async Task SelectConversationAsync(Guid selectedConversationId)
     {
+        Logger.LogInformation("[Diag] Enter SelectConversationAsync. SelectedConversationId={SelectedConversationId}, Busy={Busy}, HistoryLoading={HistoryLoading}, ActiveConversationId={ActiveConversationId}",
+            selectedConversationId,
+            busy,
+            historyLoading,
+            activeConversationId);
+
         if (busy || historyLoading)
         {
             return;
@@ -350,6 +357,7 @@
         successMessage = null;
         try
         {
+            Logger.LogInformation("[Diag] Before LoadConversationHistoryAsync from SelectConversationAsync. SelectedConversationId={SelectedConversationId}", selectedConversationId);
             await LoadConversationHistoryAsync(selectedConversationId, "auto");
         }
         catch (RagApiException ex)
@@ -469,9 +477,13 @@
     private async Task LoadConversationHistoryAsync(Guid activeConversationId, string scrollBehavior)
     {
         var loaded = false;
+        Logger.LogInformation("[Diag] Enter LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}, ScrollBehavior={ScrollBehavior}",
+            activeConversationId,
+            scrollBehavior);
         historyLoading = true;
         try
         {
+            Logger.LogInformation("[Diag] Before Api.GetConversationMessagesAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
             var history = await Api.GetConversationMessagesAsync(activeConversationId, cancellation.Token);
             messages.Clear();
             messages.AddRange(history
@@ -481,6 +493,7 @@
         }
         finally
         {
+            Logger.LogInformation("[Diag] Enter finally block of LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
             historyLoading = false;
         }
 

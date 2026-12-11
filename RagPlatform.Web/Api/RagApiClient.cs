@@ -7,7 +7,7 @@ using RagPlatform.Web.Authentication;
 
 namespace RagPlatform.Web.Api;
 
-public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider tokenProvider)
+public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider tokenProvider, ILogger<RagApiClient> logger)
 {
     public async Task<IReadOnlyList<ConversationSummaryResponse>> GetConversationsAsync(CancellationToken cancellationToken = default)
     {
@@ -37,6 +37,8 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
 
     public async Task<IReadOnlyList<ConversationMessageResponse>> GetConversationMessagesAsync(Guid conversationId, CancellationToken cancellationToken = default)
     {
+        logger.LogInformation("[Diag] Inside RagApiClient.GetConversationMessagesAsync. ConversationId={ConversationId}", conversationId);
+
         if (conversationId == Guid.Empty)
         {
             throw new ArgumentException("A conversation ID is required.", nameof(conversationId));
@@ -136,7 +138,12 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? payload, CancellationToken cancellationToken)
     {
+        logger.LogInformation("[Diag] Before tokenProvider.GetAccessTokenAsync. Method={Method}, Path={Path}", method.Method, path);
         var token = await tokenProvider.GetAccessTokenAsync(cancellationToken);
+        logger.LogInformation("[Diag] After tokenProvider.GetAccessTokenAsync. Method={Method}, Path={Path}, HasToken={HasToken}",
+            method.Method,
+            path,
+            !string.IsNullOrWhiteSpace(token));
         if (string.IsNullOrWhiteSpace(token))
         {
             throw new RagApiException("An API access token is required. Add one before submitting a request.");
@@ -150,7 +157,12 @@ public sealed class RagApiClient(HttpClient client, IApiAccessTokenProvider toke
         }
         try
         {
+            logger.LogInformation("[Diag] Before HttpClient.SendAsync. Method={Method}, Path={Path}", method.Method, path);
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            logger.LogInformation("[Diag] After HttpClient.SendAsync. Method={Method}, Path={Path}, StatusCode={StatusCode}",
+                method.Method,
+                path,
+                (int)response.StatusCode);
             if (!response.IsSuccessStatusCode)
             {
                 throw new RagApiException(response.StatusCode switch
