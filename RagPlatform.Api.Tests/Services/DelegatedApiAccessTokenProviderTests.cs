@@ -82,7 +82,7 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
         var handler = new RecordingHandler();
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
-        var client = new RagApiClient(httpClient, provider);
+        var client = new RagApiClient(httpClient, provider, NullLogger<RagApiClient>.Instance);
 
         await client.GetFeedbackStatsAsync();
 
