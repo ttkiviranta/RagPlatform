@@ -214,6 +214,33 @@ Remove `Api__TokenMode` or set it to `Delegated` before restarting to return to 
 dotnet test RagPlatform.Api.Tests\RagPlatform.Api.Tests.csproj --filter "FullyQualifiedName~DelegatedApiAccessTokenProviderTests|FullyQualifiedName~WebAuthenticationTests|FullyQualifiedName~WebRagApiClientTests|FullyQualifiedName~WebApiEndpointTests"
 ```
 
+#### Conversation diagnostics (feature-flagged)
+
+`RagPlatform.Web` includes optional conversation diagnostics for troubleshooting conversation selection, history loading, and sidebar action flow. The diagnostics emit existing `[Diag]` `ILogger` entries in chat and API-client paths.
+
+- Configuration key: `Diagnostics:EnableConversationDiagnostics`
+- Default value: `false`
+- Normal behavior: diagnostics disabled, no additional diagnostic log volume
+
+Enable diagnostics for a local troubleshooting session:
+
+```powershell
+dotnet run --project RagPlatform.Api --launch-profile https
+$env:Diagnostics__EnableConversationDiagnostics = "true"
+dotnet run --project RagPlatform.Web --launch-profile https
+```
+
+Disable diagnostics again after troubleshooting:
+
+```powershell
+Remove-Item Env:Diagnostics__EnableConversationDiagnostics -ErrorAction SilentlyContinue
+dotnet run --project RagPlatform.Web --launch-profile https
+```
+
+You can also explicitly disable with `Diagnostics__EnableConversationDiagnostics=false`.
+
+Enable this only when investigating chat-conversation issues (for example: selection click path, history loading state, missing API calls from sidebar actions, or delete action execution). Keep it disabled for normal development and routine runs.
+
 ### Developer Tools
 
 The repository includes lightweight PowerShell helpers under `tools/` for local setup and troubleshooting:

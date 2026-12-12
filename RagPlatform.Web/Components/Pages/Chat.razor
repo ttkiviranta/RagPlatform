@@ -10,6 +10,7 @@
 @inject ApiConnectionInfo ApiConnection
 @inject IJSRuntime JS
 @inject ILogger<Chat> Logger
+@inject ConversationDiagnosticsOptions DiagnosticsOptions
 
 <PageTitle>Chat - RagPlatform</PageTitle>
 <div class="chat-page">
@@ -224,12 +225,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Logger.LogInformation("[Diag] OnAfterRenderAsync. FirstRender={FirstRender}, Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
-            firstRender,
-            busy,
-            historyLoading,
-            conversationsLoading,
-            conversations.Count);
+        if (DiagnosticsOptions.EnableConversationDiagnostics)
+        {
+            Logger.LogInformation("[Diag] OnAfterRenderAsync. FirstRender={FirstRender}, Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                firstRender,
+                busy,
+                historyLoading,
+                conversationsLoading,
+                conversations.Count);
+        }
 
         if (!composerShortcutsInitialized)
         {
@@ -340,11 +344,14 @@
 
     private async Task SelectConversationAsync(Guid selectedConversationId)
     {
-        Logger.LogInformation("[Diag] Enter SelectConversationAsync. SelectedConversationId={SelectedConversationId}, Busy={Busy}, HistoryLoading={HistoryLoading}, ActiveConversationId={ActiveConversationId}",
-            selectedConversationId,
-            busy,
-            historyLoading,
-            activeConversationId);
+        if (DiagnosticsOptions.EnableConversationDiagnostics)
+        {
+            Logger.LogInformation("[Diag] Enter SelectConversationAsync. SelectedConversationId={SelectedConversationId}, Busy={Busy}, HistoryLoading={HistoryLoading}, ActiveConversationId={ActiveConversationId}",
+                selectedConversationId,
+                busy,
+                historyLoading,
+                activeConversationId);
+        }
 
         if (busy || historyLoading)
         {
@@ -365,7 +372,11 @@
         successMessage = null;
         try
         {
-            Logger.LogInformation("[Diag] Before LoadConversationHistoryAsync from SelectConversationAsync. SelectedConversationId={SelectedConversationId}", selectedConversationId);
+            if (DiagnosticsOptions.EnableConversationDiagnostics)
+            {
+                Logger.LogInformation("[Diag] Before LoadConversationHistoryAsync from SelectConversationAsync. SelectedConversationId={SelectedConversationId}", selectedConversationId);
+            }
+
             await LoadConversationHistoryAsync(selectedConversationId, "auto");
         }
         catch (RagApiException ex)
@@ -428,11 +439,15 @@
 
     private async Task RefreshConversationsAsync()
     {
-        Logger.LogInformation("[Diag] RefreshConversationsAsync before start. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
-            busy,
-            historyLoading,
-            conversationsLoading,
-            conversations.Count);
+        if (DiagnosticsOptions.EnableConversationDiagnostics)
+        {
+            Logger.LogInformation("[Diag] RefreshConversationsAsync before start. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                busy,
+                historyLoading,
+                conversationsLoading,
+                conversations.Count);
+        }
+
         conversationsLoading = true;
         try
         {
@@ -441,11 +456,14 @@
             conversations.AddRange(result.OrderByDescending(conversation => conversation.UpdatedAtUtc));
             await PopulateDerivedTitlesAsync();
 
-            Logger.LogInformation("[Diag] RefreshConversationsAsync after success. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
-                busy,
-                historyLoading,
-                conversationsLoading,
-                conversations.Count);
+            if (DiagnosticsOptions.EnableConversationDiagnostics)
+            {
+                Logger.LogInformation("[Diag] RefreshConversationsAsync after success. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                    busy,
+                    historyLoading,
+                    conversationsLoading,
+                    conversations.Count);
+            }
 
             if (conversationId is { } activeId && conversations.All(conversation => conversation.Id != activeId))
             {
@@ -460,21 +478,28 @@
         finally
         {
             conversationsLoading = false;
-            Logger.LogInformation("[Diag] RefreshConversationsAsync after completion. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
-                busy,
-                historyLoading,
-                conversationsLoading,
-                conversations.Count);
+            if (DiagnosticsOptions.EnableConversationDiagnostics)
+            {
+                Logger.LogInformation("[Diag] RefreshConversationsAsync after completion. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                    busy,
+                    historyLoading,
+                    conversationsLoading,
+                    conversations.Count);
+            }
         }
     }
 
     private bool LogConversationListRenderState()
     {
         var disabled = busy || historyLoading;
-        Logger.LogInformation("[Diag] Before rendering conversation list. Busy={Busy}, HistoryLoading={HistoryLoading}, SidebarActionsDisabled={SidebarActionsDisabled}",
-            busy,
-            historyLoading,
-            disabled);
+        if (DiagnosticsOptions.EnableConversationDiagnostics)
+        {
+            Logger.LogInformation("[Diag] Before rendering conversation list. Busy={Busy}, HistoryLoading={HistoryLoading}, SidebarActionsDisabled={SidebarActionsDisabled}",
+                busy,
+                historyLoading,
+                disabled);
+        }
+
         return disabled;
     }
 
@@ -511,13 +536,21 @@
     private async Task LoadConversationHistoryAsync(Guid activeConversationId, string scrollBehavior)
     {
         var loaded = false;
-        Logger.LogInformation("[Diag] Enter LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}, ScrollBehavior={ScrollBehavior}",
-            activeConversationId,
-            scrollBehavior);
+        if (DiagnosticsOptions.EnableConversationDiagnostics)
+        {
+            Logger.LogInformation("[Diag] Enter LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}, ScrollBehavior={ScrollBehavior}",
+                activeConversationId,
+                scrollBehavior);
+        }
+
         historyLoading = true;
         try
         {
-            Logger.LogInformation("[Diag] Before Api.GetConversationMessagesAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
+            if (DiagnosticsOptions.EnableConversationDiagnostics)
+            {
+                Logger.LogInformation("[Diag] Before Api.GetConversationMessagesAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
+            }
+
             var history = await Api.GetConversationMessagesAsync(activeConversationId, cancellation.Token);
             messages.Clear();
             messages.AddRange(history
@@ -527,7 +560,11 @@
         }
         finally
         {
-            Logger.LogInformation("[Diag] Enter finally block of LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
+            if (DiagnosticsOptions.EnableConversationDiagnostics)
+            {
+                Logger.LogInformation("[Diag] Enter finally block of LoadConversationHistoryAsync. ActiveConversationId={ActiveConversationId}", activeConversationId);
+            }
+
             historyLoading = false;
         }
 

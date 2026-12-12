@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Identity.Web;
+using Microsoft.Extensions.Options;
 using RagPlatform.Web.Api;
 using RagPlatform.Web.Authentication;
 using RagPlatform.Web.Components;
@@ -12,6 +13,8 @@ public static class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Services.Configure<ConversationDiagnosticsOptions>(builder.Configuration.GetSection("Diagnostics"));
+        builder.Services.AddSingleton(services => services.GetRequiredService<IOptions<ConversationDiagnosticsOptions>>().Value);
 
         var signInConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:TenantId"])
             && !string.IsNullOrWhiteSpace(builder.Configuration["AzureAd:ClientId"]);

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Web;
+using RagPlatform.Web;
 using RagPlatform.Web.Api;
 using RagPlatform.Web.Authentication;
 
@@ -82,7 +83,11 @@ public sealed class DelegatedApiAccessTokenProviderTests
         var provider = CreateProvider(new TestAuthenticationStateProvider(user), services, user);
         var handler = new RecordingHandler();
         using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://api.example.test") };
-        var client = new RagApiClient(httpClient, provider, NullLogger<RagApiClient>.Instance);
+        var client = new RagApiClient(
+            httpClient,
+            provider,
+            NullLogger<RagApiClient>.Instance,
+            Microsoft.Extensions.Options.Options.Create(new ConversationDiagnosticsOptions { EnableConversationDiagnostics = false }).Value);
 
         await client.GetFeedbackStatsAsync();
 

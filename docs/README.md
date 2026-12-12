@@ -90,6 +90,29 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 4. Optional scope hardening
 5. Admin capabilities and documents improvements
 
+## Web conversation diagnostics (troubleshooting)
+
+`RagPlatform.Web` conversation diagnostics are feature-flagged and disabled by default.
+
+- Key: `Diagnostics:EnableConversationDiagnostics`
+- Default: `false`
+- Environment variable: `Diagnostics__EnableConversationDiagnostics`
+
+Enable only during troubleshooting sessions where conversation selection, history loading, or sidebar actions need trace-level flow visibility. Disable again after investigation to keep normal logging volume.
+
+Local startup example:
+
+```powershell
+$env:Diagnostics__EnableConversationDiagnostics = "true"
+dotnet run --project RagPlatform.Web --launch-profile https
+```
+
+Disable again:
+
+```powershell
+Remove-Item Env:Diagnostics__EnableConversationDiagnostics -ErrorAction SilentlyContinue
+```
+
 For the primary, actively maintained roadmap summary, see the [root README](../README.md) and [consolidated phase status report](reports/phase-status.md).
 
 ## Cross-cutting archive

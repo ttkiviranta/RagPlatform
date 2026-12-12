@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using RagPlatform.Web;
 using RagPlatform.Web.Api;
 using RagPlatform.Web.Api.Contracts;
 using RagPlatform.Web.Authentication;
@@ -400,7 +401,8 @@ public sealed class WebRagApiClientTests
         return new RagApiClient(
             new HttpClient(handler) { BaseAddress = new Uri("http://localhost:5172") },
             provider,
-            NullLogger<RagApiClient>.Instance);
+            NullLogger<RagApiClient>.Instance,
+            Microsoft.Extensions.Options.Options.Create(new ConversationDiagnosticsOptions { EnableConversationDiagnostics = false }).Value);
     }
 
     private static HttpResponseMessage JsonResponse(object value) => new(HttpStatusCode.OK) { Content = JsonContent.Create(value) };
