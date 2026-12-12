@@ -69,6 +69,7 @@
             }
             else
             {
+                var sidebarActionsDisabled = LogConversationListRenderState();
                 <ul class="chat-conversation-list">
                     @foreach (var conversation in conversations)
                     {
@@ -79,14 +80,14 @@
                                     class="chat-conversation-item @(selected ? "selected" : null)"
                                     aria-current="@(selected ? "true" : "false")"
                                     @onclick="() => SelectConversationAsync(conversation.Id)"
-                                    disabled="@busy || historyLoading">
+                                    disabled="@sidebarActionsDisabled">
                                 <span class="chat-conversation-title">@title</span>
                                 <span class="chat-conversation-updated">@FormatUpdatedAt(conversation.UpdatedAtUtc)</span>
                             </button>
                             <button type="button"
                                     class="secondary chat-conversation-delete"
                                     @onclick="() => DeleteConversationAsync(conversation.Id, title)"
-                                    disabled="@busy || historyLoading"
+                                    disabled="@sidebarActionsDisabled"
                                     aria-label="Delete @title">
                                 Delete
                             </button>
@@ -223,6 +224,13 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        Logger.LogInformation("[Diag] OnAfterRenderAsync. FirstRender={FirstRender}, Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+            firstRender,
+            busy,
+            historyLoading,
+            conversationsLoading,
+            conversations.Count);
+
         if (!composerShortcutsInitialized)
         {
             dotNetRef = DotNetObjectReference.Create(this);
@@ -420,6 +428,11 @@
 
     private async Task RefreshConversationsAsync()
     {
+        Logger.LogInformation("[Diag] RefreshConversationsAsync before start. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+            busy,
+            historyLoading,
+            conversationsLoading,
+            conversations.Count);
         conversationsLoading = true;
         try
         {
@@ -427,6 +440,12 @@
             conversations.Clear();
             conversations.AddRange(result.OrderByDescending(conversation => conversation.UpdatedAtUtc));
             await PopulateDerivedTitlesAsync();
+
+            Logger.LogInformation("[Diag] RefreshConversationsAsync after success. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                busy,
+                historyLoading,
+                conversationsLoading,
+                conversations.Count);
 
             if (conversationId is { } activeId && conversations.All(conversation => conversation.Id != activeId))
             {
@@ -441,7 +460,22 @@
         finally
         {
             conversationsLoading = false;
+            Logger.LogInformation("[Diag] RefreshConversationsAsync after completion. Busy={Busy}, HistoryLoading={HistoryLoading}, ConversationsLoading={ConversationsLoading}, ConversationCount={ConversationCount}",
+                busy,
+                historyLoading,
+                conversationsLoading,
+                conversations.Count);
         }
+    }
+
+    private bool LogConversationListRenderState()
+    {
+        var disabled = busy || historyLoading;
+        Logger.LogInformation("[Diag] Before rendering conversation list. Busy={Busy}, HistoryLoading={HistoryLoading}, SidebarActionsDisabled={SidebarActionsDisabled}",
+            busy,
+            historyLoading,
+            disabled);
+        return disabled;
     }
 
     private async Task PopulateDerivedTitlesAsync()
