@@ -30,6 +30,13 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 - Delegated token acquisition
 - Configurable conversation diagnostics
 - Optional model-knowledge fallback
+- Copilot Studio access verified
+- Copilot Studio Developer environment selected
+- First Copilot Studio agent created ("RagPlatform Guide")
+- README-based knowledge sources added and indexed
+- Document-grounded knowledge retrieval validated
+- Source attribution validated
+- Copilot Studio evaluation completed successfully (100% answer quality, 10/10 pass)
 
 ### In Progress
 
@@ -40,14 +47,14 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 - Remove manual token workflow from web UI (Entra Phase 3)
 - Optional `access_as_user` scope enforcement (Entra Phase 4)
 
-### Exploratory / Learning (Copilot Studio)
+### Planned (Copilot Studio)
 
-- Learn Copilot Studio fundamentals and publish/deployment model
-- Create first Copilot Studio agent for RagPlatform scenarios
-- Add and evaluate knowledge sources in Copilot Studio
+- Add additional Copilot Studio knowledge sources
+- Publish and share the "RagPlatform Guide" agent
 - Integrate RagPlatform APIs into agent actions/topics
-- Design Entra-secured agent access model for internal users
-- Explore agent-driven analytics and administration experiences
+- Add Entra-secured API integration for agent actions
+- Design analytics and administration agents
+- Explore agent-to-agent orchestration scenarios
 
 Phase validation and rollout acceptance are tracked separately in the [combined Phase 12–13 validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
@@ -135,7 +142,7 @@ Results
 - Azure Blob Storage and Azure Service Bus for the Phase 12 import flow
 - Azure Application Insights and OpenTelemetry
 - Swagger / OpenAPI
-- Microsoft Copilot Studio (planned exploratory integration)
+- Microsoft Copilot Studio (learning validated; API integration planned)
 
 ## Local development
 
@@ -618,6 +625,8 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 
 ## Roadmap
 
+Status updated: 2026-12-14
+
 ### Completed
 
 - PostgreSQL persistence
@@ -637,20 +646,38 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 - Shift+Enter newline
 - Chat UX polish
 - Conversation UI fixes
+- Conversation deletion
 - Microsoft Entra ID sign-in
 - Sign-out
 - Authentication state
 - Delegated token acquisition
+- Configurable conversation diagnostics
+- Optional model-knowledge fallback
+- Copilot Studio access verified
+- Copilot Studio Developer environment selected
+- First Copilot Studio agent created ("RagPlatform Guide")
+- README-based knowledge sources added and indexed
+- Document-grounded knowledge retrieval validated
+- Source attribution validated
+- Copilot Studio evaluation completed successfully (100% answer quality, 10/10 pass)
 
 ### In Progress
 
-- 🎯 Delete own conversation
+- 🎯 Rename conversation
 
 ### Planned
 
-- Rename conversation
 - Remove manual token workflow from web UI (Entra Phase 3)
 - Optional `access_as_user` scope enforcement (Entra Phase 4)
+
+### Planned (Copilot Studio)
+
+- Add additional Copilot Studio knowledge sources
+- Publish and share the "RagPlatform Guide" agent
+- Integrate RagPlatform APIs into agent actions/topics
+- Add Entra-secured API integration for agent actions
+- Design analytics and administration agents
+- Explore agent-to-agent orchestration scenarios
 
 ### Future Roadmap
 
@@ -663,10 +690,10 @@ The Chat page refreshes its visible timeline by calling `GET /api/conversations/
 
 ## Next steps
 
-1. Delete own conversation
-2. Rename conversation
-3. Remove manual token workflow
-4. Optional scope hardening
-5. Admin capabilities and documents improvements
+1. Rename conversation
+2. Remove manual token workflow
+3. Optional scope hardening
+4. Publish and expand Copilot Studio knowledge coverage
+5. Prioritize RagPlatform API + Entra-secured agent integration
 
 Phase 12/13 acceptance and rollout evidence remain tracked in the validation documentation and are not changed by the current Entra roadmap focus.

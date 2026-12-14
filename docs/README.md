@@ -39,6 +39,8 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 
 ## Current delivery status
 
+Status updated: 2026-12-14
+
 ### Completed
 
 - PostgreSQL persistence
@@ -65,6 +67,13 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 - Delegated token acquisition
 - Configurable conversation diagnostics
 - Optional model-knowledge fallback
+- Copilot Studio access verified
+- Copilot Studio Developer environment selected
+- First Copilot Studio agent created ("RagPlatform Guide")
+- README-based knowledge sources added and indexed
+- Document-grounded knowledge retrieval validated
+- Source attribution validated
+- Copilot Studio evaluation completed successfully (100% answer quality, 10/10 pass)
 
 ### In Progress
 
@@ -75,14 +84,14 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 - Remove manual token workflow from web UI (Entra Phase 3)
 - Optional `access_as_user` scope enforcement (Entra Phase 4)
 
-### Exploratory / Learning (Copilot Studio)
+### Planned (Copilot Studio)
 
-- Learn Copilot Studio fundamentals and deployment model
-- Create first Copilot Studio agent for RagPlatform use cases
-- Add and evaluate knowledge sources in Copilot Studio
+- Add additional Copilot Studio knowledge sources
+- Publish and share the "RagPlatform Guide" agent
 - Integrate RagPlatform APIs into agent actions
-- Design Entra-secured agent access for internal users
-- Explore agent-based analytics and administration scenarios
+- Add Entra-secured API integration for agent actions
+- Design analytics and administration agents
+- Explore agent-to-agent orchestration scenarios
 
 ### Future Roadmap
 
@@ -98,8 +107,8 @@ This is a proposal, not an approved implementation commitment. Phase 12/13 accep
 1. Rename conversation
 2. Remove manual token workflow
 3. Optional scope hardening
-4. Start Copilot Studio learning and first-agent exploration
-5. Prioritize agent/API integration and Entra-secured access model
+4. Publish and expand Copilot Studio knowledge coverage
+5. Prioritize RagPlatform API + Entra-secured agent integration
 
 ## Web conversation diagnostics (troubleshooting)
 

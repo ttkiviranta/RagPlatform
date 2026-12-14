@@ -1,5 +1,7 @@
 # Consolidated Phase Status Report
 
+Status updated: 2026-12-14
+
 ## Completed
 
 - PostgreSQL persistence
@@ -26,6 +28,13 @@
 - Delegated token acquisition
 - Configurable conversation diagnostics
 - Optional model-knowledge fallback
+- Copilot Studio access verified
+- Copilot Studio Developer environment selected
+- First Copilot Studio agent created ("RagPlatform Guide")
+- README-based knowledge sources added and indexed
+- Document-grounded knowledge retrieval validated
+- Source attribution validated
+- Copilot Studio evaluation completed successfully (100% answer quality, 10/10 pass)
 
 ## In Progress
 
@@ -45,22 +54,22 @@
 - Entra group-based admin authorization
 - Admin conversation management
 
-## Exploratory / Learning Roadmap (Copilot Studio)
+## Planned (Copilot Studio)
 
-1. Learn Copilot Studio fundamentals and deployment lifecycle
-2. Build first Copilot Studio agent for RagPlatform Q&A flows
-3. Add and tune knowledge sources in Copilot Studio
-4. Integrate RagPlatform APIs into agent actions and orchestration
-5. Add Entra-secured agent access and tenant-aware controls
-6. Explore agent-based analytics and administration scenarios
+1. Add additional Copilot Studio knowledge sources
+2. Publish and share the "RagPlatform Guide" agent
+3. Integrate RagPlatform APIs into agent actions and orchestration
+4. Add Entra-secured API integration and tenant-aware controls
+5. Design analytics and administration agents
+6. Explore agent-to-agent orchestration scenarios
 
 ## Next steps
 
 1. Rename conversation
 2. Remove manual token workflow
 3. Optional scope hardening
-4. Start Copilot Studio learning and first-agent exploration
-5. Prioritize agent/API integration and Entra-secured access model
+4. Publish and expand Copilot Studio knowledge coverage
+5. Prioritize RagPlatform API + Entra-secured agent integration
 
 ## Notes
 
