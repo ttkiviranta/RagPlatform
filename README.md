@@ -1,6 +1,6 @@
 ﻿# RAG Platform 2.0
 
-A backend-first document ingestion and retrieval-augmented question-answering platform built with ASP.NET Core, PostgreSQL, pgvector, Microsoft Entra ID, and Azure AI Foundry.
+A backend-first document ingestion and retrieval-augmented question-answering platform built with ASP.NET Core, PostgreSQL, pgvector, Microsoft Entra ID, and Azure AI Foundry, with future exploration focused on Copilot Studio agent-based experiences.
 
 ## Current Development Status
 
@@ -23,20 +23,31 @@ A backend-first document ingestion and retrieval-augmented question-answering pl
 - Shift+Enter newline
 - Chat UX polish
 - Conversation UI fixes
+- Conversation deletion
 - Microsoft Entra ID sign-in
 - Sign-out
 - Authentication state
 - Delegated token acquisition
+- Configurable conversation diagnostics
+- Optional model-knowledge fallback
 
 ### In Progress
 
-- 🎯 Delete own conversation
+- 🎯 Rename conversation
 
 ### Planned
 
-- Rename conversation
 - Remove manual token workflow from web UI (Entra Phase 3)
 - Optional `access_as_user` scope enforcement (Entra Phase 4)
+
+### Exploratory / Learning (Copilot Studio)
+
+- Learn Copilot Studio fundamentals and publish/deployment model
+- Create first Copilot Studio agent for RagPlatform scenarios
+- Add and evaluate knowledge sources in Copilot Studio
+- Integrate RagPlatform APIs into agent actions/topics
+- Design Entra-secured agent access model for internal users
+- Explore agent-driven analytics and administration experiences
 
 Phase validation and rollout acceptance are tracked separately in the [combined Phase 12–13 validation roadmap](docs/validation/phase12-phase13-validation-roadmap.md).
 
@@ -124,6 +135,7 @@ Results
 - Azure Blob Storage and Azure Service Bus for the Phase 12 import flow
 - Azure Application Insights and OpenTelemetry
 - Swagger / OpenAPI
+- Microsoft Copilot Studio (planned exploratory integration)
 
 ## Local development
 

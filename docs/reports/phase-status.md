@@ -19,18 +19,20 @@
 - Shift+Enter newline
 - Chat UX polish
 - Conversation UI fixes
+- Conversation deletion
 - Microsoft Entra ID sign-in
 - Sign-out
 - Authentication state
 - Delegated token acquisition
+- Configurable conversation diagnostics
+- Optional model-knowledge fallback
 
 ## In Progress
 
-- 🎯 Delete own conversation
+- 🎯 Rename conversation
 
 ## Planned
 
-- Rename conversation
 - Remove manual token workflow from web UI (Entra Phase 3)
 - Optional `access_as_user` scope enforcement (Entra Phase 4)
 
@@ -43,13 +45,22 @@
 - Entra group-based admin authorization
 - Admin conversation management
 
+## Exploratory / Learning Roadmap (Copilot Studio)
+
+1. Learn Copilot Studio fundamentals and deployment lifecycle
+2. Build first Copilot Studio agent for RagPlatform Q&A flows
+3. Add and tune knowledge sources in Copilot Studio
+4. Integrate RagPlatform APIs into agent actions and orchestration
+5. Add Entra-secured agent access and tenant-aware controls
+6. Explore agent-based analytics and administration scenarios
+
 ## Next steps
 
-1. Delete own conversation
-2. Rename conversation
-3. Remove manual token workflow
-4. Optional scope hardening
-5. Admin capabilities and documents improvements
+1. Rename conversation
+2. Remove manual token workflow
+3. Optional scope hardening
+4. Start Copilot Studio learning and first-agent exploration
+5. Prioritize agent/API integration and Entra-secured access model
 
 ## Notes
 
